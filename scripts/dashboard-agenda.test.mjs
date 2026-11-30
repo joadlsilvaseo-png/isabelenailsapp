@@ -136,7 +136,7 @@ test("visão completa de dezembro só calcula quando todos os dias abertos têm 
 test("sugestões distinguem revisão manual, expansão de código e divulgação", () => {
   const dados = [
     analisarDiaAgenda(diaSimulado({ data: "2026-12-28", agendamentos: [
-      data("2026-12-28", "09:00", 200, "agendado"),
+      data("2026-12-28", "09:00", 215, "agendado"),
     ] }), [{ tipo: "bloqueio", inicioMinuto: 780, fimMinuto: 810 }]),
     analisarDiaAgenda(diaSimulado({ data: "2026-12-29", agendamentos: [
       data("2026-12-29", "09:00", 285, "confirmado"),
