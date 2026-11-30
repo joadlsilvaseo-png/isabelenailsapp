@@ -69,7 +69,7 @@ function minutosEmHorasTexto(minutos) {
 async function atualizarOcupacaoMensal(root, user, hoje, agora, agendamentos, autorizado) {
   const periodo = prepararPeriodoOcupacaoMensal(hoje, obterJanelaAgendamento(agora).fim);
   if (!periodo || !autorizado()) return;
-  set(root, "[data-ig-ocupacao-mes]", periodo.titulo);
+  set(root, "[data-ig-ocupacao-mes]", periodo.titulo + (periodo.parcial ? " · restante" : ""));
   const valor = $(root, "[data-ig-ocupacao-percentual]");
   const barra = $(root, "[data-ig-ocupacao-barra]");
   const trilha = $(root, "[data-ig-ocupacao-trilha]");
@@ -104,7 +104,7 @@ async function atualizarOcupacaoMensal(root, user, hoje, agora, agendamentos, au
       (periodo.parcial ? "Agenda restante no período: " : "Agenda do mês: ")
       + minutosEmHorasTexto(ocupacao.reservadosMinutos) + " reservadas de "
       + minutosEmHorasTexto(ocupacao.capacidadeMinutos)
-      + " disponíveis para atendimento.");
+      + " de capacidade para atendimento.");
   } catch (error) {
     console.warn("[Assistente Gestão] Ocupação mensal indisponível:", error.message);
     indisponivel("Não foi possível confirmar a agenda mensal. Consulte o calendário.");
