@@ -164,14 +164,36 @@ test("Dashboard mantém indicadores financeiros e só oferece ações de leitura
       "dashboard-top-clients", "dashboard-data-sections"]) assert.ok(html.includes('id="' + id + '"'));
   for (const id of ["dashboard-agenda", "da-ocupacao", "da-agendamentos", "da-dias", "da-mapa",
       "da-detalhe", "da-detalhe-grade", "da-oportunidades", "da-mes"]) assert.ok(html.includes('id="' + id + '"'));
-  assert.match(js, /import\("\.\/dashboardAgendaUI\.mjs\?v=1"\)/);
+  assert.match(js, /import\("\.\/dashboardAgendaUI\.mjs\?v=2"\)/);
   assert.match(ui, /\/api\/pix\/disponibilidade/);
   assert.match(ui, /url\.searchParams\.set\("datas", datas\.join\(","\)\)/);
   assert.doesNotMatch(ui, /fetch\([^\n]*method:\s*["']POST["']/);
   assert.doesNotMatch(ui, /updateDoc\(|setDoc\(|deleteDoc\(/);
-  assert.match(html, /src="dashboard\.js\?v=2\.0\.2"/);
-  assert.match(html, /dashboard-agenda\.css\?v=1/);
+  assert.match(html, /src="dashboard\.js\?v=2\.0\.3"/);
+  assert.match(html, /dashboard-agenda\.css\?v=2/);
   assert.match(css, /\.da-tabela-linha/);
   assert.match(worker, /"\.\/dashboardAgendaCore\.mjs"/);
   assert.match(worker, /"\.\/dashboardAgendaUI\.mjs"/);
+});
+
+test("UX mobile: cards de análise começam recolhidos, com setas nativas e acesso por teclado", async () => {
+  const html = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../dashboard-agenda.css", import.meta.url), "utf8");
+  const ui = await readFile(new URL("../dashboardAgendaUI.mjs", import.meta.url), "utf8");
+  const blocos = ["da-secao-distribuicao", "da-secao-agendamentos", "da-detalhe", "da-secao-oportunidades"];
+  for (const id of blocos) {
+    assert.match(html, new RegExp('<details class="[^"]*da-acordeao[^"]*" id="' + id + '"'));
+    assert.doesNotMatch(html, new RegExp('<details class="[^"]*da-acordeao[^"]*" id="' + id + '"[^>]*\\bopen\\b'));
+  }
+  assert.equal((html.match(/<summary class="da-bloco-cabecalho">/g) || []).length, 4);
+  assert.equal((html.match(/<\\/details>/g) || []).length, 4);
+  assert.match(css, /\\.da-acordeao > summary::after/);
+  assert.match(css, /\\.da-acordeao\\[open\\] > summary::after/);
+  assert.match(css, /summary:focus-visible/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(ui, /detalhes\\.open = true/);
+  assert.match(ui, /detalhes\\.scrollIntoView/);
+  assert.match(ui, /for \\(const id of \\["da-dias", "da-mapa", "da-oportunidades"\\]\\)/);
+  assert.match(html, /id="da-ocupacao"/);
+  assert.match(html, /id="da-agendamentos"/);
 });

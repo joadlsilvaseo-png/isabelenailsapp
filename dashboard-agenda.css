@@ -105,3 +105,91 @@
   .da-tabela-cabecalho,.da-tabela-linha { min-width:310px; }
 }
 @media(prefers-reduced-motion:reduce) { .da-progresso span { transition:none; } }
+
+
+/* ===========================================================
+   Agenda - acordeões compactos, navegação móvel por demanda
+   O conteúdo é ocultado pelo elemento <details> nativo.
+   =========================================================== */
+.da-bloco.da-acordeao {
+  display:block;
+  padding:0;
+  overflow:hidden;
+}
+.da-acordeao > summary.da-bloco-cabecalho {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  min-width:0;
+  min-height:70px;
+  margin:0;
+  padding:15px 16px;
+  cursor:pointer;
+  list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.da-acordeao > summary::-webkit-details-marker {
+  display:none;
+}
+.da-acordeao > summary > div {
+  flex:1 1 auto;
+  min-width:0;
+}
+.da-acordeao > summary::after {
+  content:"";
+  flex:0 0 11px;
+  display:block;
+  width:11px;
+  height:11px;
+  border-right:2px solid #7c334c;
+  border-bottom:2px solid #7c334c;
+  transform:rotate(45deg);
+  transition:transform .18s ease;
+  margin:0 3px 6px 0;
+}
+.da-acordeao[open] > summary::after {
+  transform:rotate(225deg);
+  margin:6px 3px 0 0;
+}
+.da-acordeao > summary:hover {
+  background:#fff7fa;
+}
+.da-acordeao > summary:focus-visible {
+  outline:3px solid #934761;
+  outline-offset:-4px;
+  border-radius:14px;
+}
+.da-acordeao[open] > summary {
+  border-bottom:1px solid #f0e1e7;
+}
+.da-acordeao > .da-bloco-conteudo {
+  display:grid;
+  gap:12px;
+  padding:14px;
+  min-width:0;
+}
+.da-gerenciar-link {
+  justify-self:start;
+}
+#da-detalhe {
+  scroll-margin-top:90px;
+}
+@media(max-width:440px) {
+  .da-acordeao > summary.da-bloco-cabecalho {
+    min-height:66px;
+    padding:13px 12px;
+  }
+  .da-acordeao > .da-bloco-conteudo {
+    padding:12px 10px 13px;
+  }
+  .da-acordeao > summary h3 {
+    font-size:16px;
+  }
+  .da-acordeao > summary p {
+    font-size:11.5px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .da-acordeao > summary::after { transition:none; }
+}
