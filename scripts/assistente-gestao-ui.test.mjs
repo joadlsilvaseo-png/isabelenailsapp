@@ -43,6 +43,10 @@ test("Card compacto mostra indicadores e recomendação sem precisar expandir", 
   const trecho = h.slice(inicio, fim);
   const expansivel = trecho.indexOf('id="ig-home-expansivel"');
   assert.ok(expansivel > 0);
+  for (const dado of ["data-ig-ocupacao-percentual", "data-ig-ocupacao-mes",
+    "data-ig-ocupacao-trilha", "data-ig-ocupacao-barra", "data-ig-ocupacao-leitura"]) {
+    assert.ok(trecho.indexOf(dado) < expansivel, dado + " disponível sem expandir");
+  }
   for (const dado of ["data-ig-atendimentos", "data-ig-livre", "data-ig-resumo-atual",
     "data-ig-resumo-anterior", "data-ig-resumo-variacao", "data-ig-resumo-meta",
     "data-ig-resumo-barra", "data-ig-resumo-trilha", "data-ig-resumo-leitura"]) {
@@ -75,7 +79,7 @@ test("Expandir/Recolher preserva acessibilidade e não altera os dados", async (
 test("Card da Gestão usa identidade visual clara, mantendo os indicadores e a expansão", async () => {
   const h = await read("principal.html");
   const css = await read("assistenteGestao.css");
-  assert.match(h, /assistenteGestao\.css\?v=6/);
+  assert.match(h, /assistenteGestao\.css\?v=7/);
   assert.match(css, /\.ig-superficie--home \.ig-cartao\s*\{[^}]*background: #fffafb;/s);
   assert.match(css, /\.ig-superficie--home \.ig-metrica\s*\{[^}]*background: #fff;/s);
   assert.match(css, /\.ig-superficie--home \.ig-metrica strong\s*\{[^}]*color: #591c31;/s);
@@ -119,4 +123,20 @@ test("Resumo semanal usa dados reais e evita divisão por zero", async () => {
   assert.equal(dados(0, 0).variacao, "—");
   assert.match(js, /mostrarResumoSemanalHome\(root, visao\.semana\)/);
   assert.match(js, /contexto === "home" && item\.tipo === "semanal"/);
+});
+
+test("Ocupação mensal não bloqueia indicadores e usa consulta PIX agrupada sem contar pendências como atendimento", async () => {
+  const js = await read("assistenteGestaoUI.js");
+  const html = await read("principal.html");
+  const css = await read("assistenteGestao.css");
+  assert.match(js, /async function consultarBloqueiosMes\(/);
+  assert.match(js, /\/api\/pix\/disponibilidade/);
+  assert.match(js, /url\.searchParams\.set\("datas", datas\.join\(","\)\)/);
+  assert.match(js, /intervalos\.filter\(\(p\) => p\.tipo === "bloqueio"\)/);
+  assert.match(js, /void atualizarOcupacaoMensal\(root, user, hoje, agora, registrosAgendamentos, autorizado\)/);
+  assert.match(js, /if \(contexto === "home"\)/);
+  assert.match(js, /Ocupação mensal indisponível/);
+  assert.match(html, /id="ig-ocupacao-titulo">Ocupação mensal/);
+  assert.match(css, /\.ig-ocupacao\s*\{/);
+  assert.match(html, /role="progressbar"[^>]*aria-label="Ocupação da agenda no período"/);
 });

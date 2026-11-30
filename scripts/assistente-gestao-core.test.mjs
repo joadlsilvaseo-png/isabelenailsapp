@@ -160,3 +160,6 @@ test("limites de semana atravessam o ano sem perder a terça-feira", () => {
   assert.equal(d.semana.anteriorInicio, "2026-12-22");
   assert.equal(d.semana.anteriorFim, "2026-12-26");
 });
+
+// Integra o motor mensal de ocupação aos testes existentes do Assistente.
+import "./assistente-ocupacao-mensal.test.mjs";
