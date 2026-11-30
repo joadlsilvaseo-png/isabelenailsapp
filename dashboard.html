@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="base.css?v=1.0.4">
 
   <link rel="stylesheet" href="dashboard.css?v=2.0.0">
+  <link rel="stylesheet" href="dashboard-agenda.css?v=1">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
 </head>
 
@@ -339,6 +340,118 @@
 
         <div id="dashboard-data-sections" class="dashboard-data-sections" hidden>
 
+          <!-- Planejamento de capacidade, somente leitura; indicadores financeiros preservados. -->
+          <section id="dashboard-agenda" class="da-painel" aria-labelledby="da-titulo">
+            <header class="da-cabecalho">
+              <div>
+                <span class="dashboard-section-eyebrow">Planejamento e oportunidades</span>
+                <h2 id="da-titulo">Análise da agenda por dia</h2>
+                <p>Entenda a ocupação de cada data e identifique onde vale a pena liberar novos horários.</p>
+              </div>
+              <label class="da-mes-label" for="da-mes">
+                Mês de referência
+                <input id="da-mes" type="month" min="2026-11" required
+                       aria-label="Escolher mês para analisar a agenda">
+              </label>
+            </header>
+
+            <p class="da-aviso" id="da-aviso" role="status" aria-live="polite">Preparando a análise de capacidade...</p>
+
+            <div class="da-cards" aria-label="Indicadores de capacidade no período">
+              <article class="da-card da-card--destaque">
+                <span>Ocupação da agenda</span>
+                <strong id="da-ocupacao">—</strong>
+                <small id="da-ocupacao-rotulo">Aguardando confirmação</small>
+              </article>
+              <article class="da-card">
+                <span>Agendamentos do mês</span><strong id="da-agendamentos">—</strong>
+                <small>Ativos e concluídos</small>
+              </article>
+              <article class="da-card">
+                <span>Capacidade</span><strong id="da-capacidade">—</strong>
+                <small>Após bloqueios manuais</small>
+              </article>
+              <article class="da-card">
+                <span>Tempo ocupado</span><strong id="da-reservadas">—</strong>
+                <small>Agendamentos registrados</small>
+              </article>
+              <article class="da-card">
+                <span>Tempo livre</span><strong id="da-livres">—</strong>
+                <small>Após reservas PIX identificadas</small>
+              </article>
+              <article class="da-card">
+                <span>Dias quase lotados</span><strong id="da-lotados">—</strong>
+                <small>95% ou mais de ocupação</small>
+              </article>
+            </div>
+            <div class="da-progresso" role="progressbar"
+                 aria-label="Ocupação do período com disponibilidade confirmada"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuetext="Não disponível" id="da-progresso">
+              <span id="da-progresso-barra"></span>
+            </div>
+            <p class="da-nota" id="da-nota">Ocupação é baseada em tempo, não apenas em quantidade de clientes.</p>
+
+            <div class="da-bloco">
+              <div class="da-bloco-cabecalho">
+                <div>
+                  <h3>Distribuição diária da ocupação</h3>
+                  <p>Fotografia atual dos dias consultáveis; não é um histórico de evolução das reservas.</p>
+                </div>
+              </div>
+              <div id="da-mapa" class="da-mapa" aria-label="Mapa de ocupação do mês"></div>
+              <div class="da-legenda">
+                <span><i class="da-cor da-cor--livre"></i> Até 35%</span>
+                <span><i class="da-cor da-cor--media"></i> 36% a 74%</span>
+                <span><i class="da-cor da-cor--alta"></i> 75% a 94%</span>
+                <span><i class="da-cor da-cor--lotado"></i> 95%+</span>
+                <span><i class="da-cor da-cor--sem"></i> Sem confirmação</span>
+              </div>
+            </div>
+
+            <div class="da-bloco">
+              <div class="da-bloco-cabecalho">
+                <div>
+                  <h3>Agendamentos por dia</h3>
+                  <p>Todos os dias do mês, inclusive fechados. Selecione uma data para conferir os horários.</p>
+                </div>
+              </div>
+              <div class="da-tabela-scroll">
+                <div class="da-tabela-cabecalho" aria-hidden="true">
+                  <span>Dia</span><span>Atendimentos</span><span>Tempo reservado</span><span>Ocupação / situação</span>
+                </div>
+                <div id="da-dias" class="da-dias" aria-label="Lista de agendamentos por dia"></div>
+              </div>
+            </div>
+
+            <div class="da-bloco da-detalhe" id="da-detalhe" aria-live="polite">
+              <div class="da-bloco-cabecalho">
+                <div>
+                  <h3 id="da-detalhe-titulo">Detalhamento do dia</h3>
+                  <p id="da-detalhe-subtitulo">Selecione uma data acima para explorar a agenda.</p>
+                </div>
+                <a id="da-gerenciar" class="da-link" href="admin-calendario.html" hidden>
+                  Gerenciar bloqueios
+                </a>
+              </div>
+              <div id="da-detalhe-dados" class="da-detalhe-metricas"></div>
+              <p class="da-nota" id="da-detalhe-alerta"></p>
+              <div class="da-detalhe-grid" id="da-detalhe-grade" aria-label="Intervalos de 15 minutos"></div>
+              <h4 class="da-subtitulo">Atendimentos registrados</h4>
+              <div id="da-detalhe-agendamentos" class="da-agendamentos-dia"></div>
+            </div>
+
+            <div class="da-bloco">
+              <div class="da-bloco-cabecalho">
+                <div>
+                  <h3>Oportunidades de planejamento</h3>
+                  <p>Sugestões para análise. Nenhum horário será liberado automaticamente.</p>
+                </div>
+              </div>
+              <div id="da-oportunidades" class="da-oportunidades"></div>
+              <p class="da-nota">Dias fechados por regra precisam de revisão do motor de agendamento no frontend e na API. O Gerenciar Calendário reabre apenas bloqueios manuais.</p>
+            </div>
+          </section>
+
           <section class="dashboard-chart-card" aria-labelledby="dashboard-evolution-title">
             <header class="dashboard-chart-heading">
               <div>
@@ -489,7 +602,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
-  <script type="module" src="dashboard.js?v=2.0.1"></script>
+  <script type="module" src="dashboard.js?v=2.0.2"></script>
 
   <script src="app.js?v=2.0.0" defer></script>
 

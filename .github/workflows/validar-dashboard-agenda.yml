@@ -1,0 +1,38 @@
+name: Validar Dashboard - Análise da Agenda
+
+on:
+  pull_request:
+    paths:
+      - "dashboard.html"
+      - "dashboard.js"
+      - "dashboard.css"
+      - "dashboard-agenda.css"
+      - "dashboardAgendaCore.mjs"
+      - "dashboardAgendaUI.mjs"
+      - "scripts/dashboard-agenda.test.mjs"
+      - ".github/workflows/validar-dashboard-agenda.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dashboard.html"
+      - "dashboard.js"
+      - "dashboard-agenda.css"
+      - "dashboardAgendaCore.mjs"
+      - "dashboardAgendaUI.mjs"
+      - "scripts/dashboard-agenda.test.mjs"
+
+jobs:
+  dashboard-agenda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar sintaxe dos módulos
+        run: |
+          node --check dashboard.js
+          node --check dashboardAgendaCore.mjs
+          node --check dashboardAgendaUI.mjs
+      - name: Testar cálculo da capacidade, datas e interface
+        run: node --test scripts/dashboard-agenda.test.mjs

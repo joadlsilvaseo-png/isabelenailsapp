@@ -2330,6 +2330,23 @@ async function carregarDashboard() {
     );
 
     mostrarDadosCarregados();
+
+    // Módulo independente: os indicadores financeiros não aguardam a API de agenda.
+    const usuarioAtual = auth.currentUser;
+    if (usuarioAtual && document.body.dataset.accessState === "allowed") {
+      void import("./dashboardAgendaUI.mjs?v=1")
+        .then(({ iniciarPainelAgenda }) => {
+          if (auth.currentUser?.uid === usuarioAtual.uid
+              && document.body.dataset.accessState === "allowed") {
+            iniciarPainelAgenda({ user: usuarioAtual, agendamentos: todosAgendamentos });
+          }
+        })
+        .catch((erro) => {
+          console.warn("[Dashboard] Planejamento da agenda indisponível.", erro);
+          const aviso = document.getElementById("da-aviso");
+          if (aviso) aviso.textContent = "Não foi possível carregar a análise da agenda. Atualize a página.";
+        });
+    }
   } catch (error) {
     console.error(
       "Erro ao carregar o Dashboard:",

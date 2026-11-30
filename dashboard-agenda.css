@@ -1,0 +1,107 @@
+/* Dashboard — planejamento diário de capacidade (isolado dos indicadores antigos) */
+.da-painel { display:grid;gap:16px;min-width:0;padding:16px;border-radius:20px;
+  border:1px solid #ecd8df;background:#fffafb;color:#591c31; }
+.da-cabecalho { display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap; }
+.da-cabecalho h2 { margin:5px 0;font-size:20px;line-height:1.3;color:#591c31; }
+.da-cabecalho p,.da-bloco-cabecalho p { margin:4px 0 0;color:#735060;font-size:12.5px;line-height:1.55; }
+.da-mes-label { display:grid;gap:6px;color:#7c334c;font-weight:700;font-size:12px; }
+.da-mes-label input { min-width:164px;min-height:44px;padding:8px 12px;border-radius:11px;
+  border:1px solid #d8b8c5;background:#fff;color:#591c31;font:inherit;font-size:14px; }
+.da-aviso { margin:0;padding:10px 12px;background:#fbeaf1;color:#644052;border-radius:11px;
+  font-size:12px;line-height:1.55; }
+.da-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+.da-card { display:grid;gap:5px;min-width:0;padding:12px;border:1px solid #ebdce2;border-radius:13px;background:#fff; }
+.da-card--destaque { background:#fff0f5;border-color:#ddb8c6; }
+.da-card span { color:#795466;font-size:11.5px;font-weight:600;line-height:1.35; }
+.da-card strong { font-size:25px;line-height:1.2;color:#591c31;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.da-card small { color:#926f7c;font-size:10.5px;line-height:1.4; }
+.da-progresso { height:11px;border-radius:999px;background:#ebd7e0;overflow:hidden; }
+.da-progresso span { display:block;width:0%;height:100%;background:#934761;transition:width 180ms ease;border-radius:999px; }
+.da-nota { margin:0;color:#795466;font-size:12px;line-height:1.55; }
+.da-bloco { min-width:0;padding:14px;border:1px solid #ead7df;border-radius:15px;background:#fff;display:grid;gap:12px; }
+.da-bloco-cabecalho { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap; }
+.da-bloco-cabecalho h3 { margin:0;font-size:17px;line-height:1.35;color:#591c31; }
+.da-mapa { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px; }
+.da-dia { font:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent; }
+.da-mapa-dia { display:grid;gap:4px;justify-items:center;min-height:61px;padding:8px 3px;
+  border:1px solid #ebd8df;border-radius:10px;color:#591c31;background:#f7f0f3; }
+.da-mapa-numero { font-size:11px;font-weight:700; }
+.da-mapa-valor { font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
+.da-dia[data-nivel="livre"] { background:#e4f3e9;border-color:#bfdec8; }
+.da-dia[data-nivel="media"] { background:#fae7ed;border-color:#edd0dd; }
+.da-dia[data-nivel="alta"] { background:#ffe7bc;border-color:#f0cf92; }
+.da-dia[data-nivel="lotado"] { background:#f6d8df;border-color:#e9b9c5; }
+.da-dia.is-active { outline:3px solid #934761;outline-offset:1px; }
+.da-dia:hover { filter:brightness(.97); }
+.da-dia:focus-visible,.da-link:focus-visible,.da-mes-label input:focus-visible { outline:3px solid #934761;outline-offset:2px; }
+.da-legenda { display:flex;gap:9px 14px;flex-wrap:wrap;font-size:11px;color:#705160;line-height:1.35; }
+.da-legenda span { display:inline-flex;align-items:center;gap:5px; }
+.da-cor { display:inline-block;width:10px;height:10px;border-radius:3px;background:#f7f0f3;border:1px solid #ddd; }
+.da-cor--livre { background:#e4f3e9; }.da-cor--media { background:#fae7ed; }
+.da-cor--alta { background:#ffe7bc; }.da-cor--lotado { background:#f6d8df; }
+.da-tabela-scroll { max-height:490px;overflow:auto;overscroll-behavior:contain;border:1px solid #ead7df;border-radius:12px; }
+.da-tabela-cabecalho,.da-tabela-linha { display:grid;grid-template-columns:1fr .8fr 1fr 1.35fr;gap:8px;align-items:center;text-align:left; }
+.da-tabela-cabecalho { position:sticky;top:0;z-index:2;padding:10px;background:#f7eaf0;color:#694558;
+  font-size:11px;font-weight:700; }
+.da-tabela-linha { width:100%;min-height:64px;padding:9px 10px;border-bottom:1px solid #f1e3e8;
+  border-radius:0;background:#fff;color:#591c31;font-size:12px; }
+.da-tabela-linha:last-child { border-bottom:0; }
+.da-tabela-linha.is-active { outline:0;box-shadow:inset 4px 0 #934761;background:#fff2f6; }
+.da-tabela-linha:hover { background:#fff8fa; }
+.da-data,.da-situacao { display:grid;gap:3px; }
+.da-data strong,.da-situacao strong { font-size:12.5px; }
+.da-data small,.da-situacao small { color:#765767;font-size:10.5px;line-height:1.3; }
+.da-celula-quantidade { font-weight:700;font-size:16px; }
+.da-celula-tempo { font-variant-numeric:tabular-nums; }
+.da-detalhe-metricas { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.da-mini-metrica { min-width:0;padding:9px;border-radius:10px;background:#fff0f5;display:grid;gap:5px; }
+.da-mini-metrica span { color:#735060;font-size:11px;line-height:1.3; }
+.da-mini-metrica strong { color:#591c31;font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.da-detalhe-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:300px;overflow-y:auto; }
+.da-slot { display:grid;gap:3px;padding:8px 5px;border-radius:8px;text-align:center;background:#e6f4ea;color:#275e41; }
+.da-slot strong { font-size:12px;font-variant-numeric:tabular-nums; }
+.da-slot span { font-size:10px;line-height:1.3; }
+.da-slot--ocupado { background:#efd5de;color:#752943; }
+.da-slot--bloqueado { background:#e7e0e3;color:#634f57; }
+.da-slot--pix { background:#ffedc8;color:#835b20; }
+.da-slot--fora { background:#f5f3f4;color:#9b8b92; }
+.da-subtitulo { margin:4px 0 0;font-size:14px;color:#591c31; }
+.da-agendamentos-dia { display:grid;gap:7px; }
+.da-agendamento { border:1px solid #efdee5;border-radius:11px;padding:10px 12px; }
+.da-agendamento-cabecalho { display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap; }
+.da-agendamento strong { color:#591c31;font-size:12.5px; }
+.da-agendamento span,.da-agendamento p { margin:5px 0 0;color:#755262;font-size:11.5px;line-height:1.5; }
+.da-oportunidades { display:grid;gap:8px; }
+.da-oportunidade { padding:11px 12px;border-radius:12px;border-left:4px solid #934761;background:#fff3f7; }
+.da-oportunidade--divulgar { border-left-color:#2f855a; }
+.da-oportunidade--atencao { border-left-color:#bc5454; }
+.da-oportunidade--rever-bloqueio { border-left-color:#b88123; }
+.da-oportunidade-topo { display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap; }
+.da-oportunidade strong { color:#591c31;font-size:12.5px; }
+.da-oportunidade p { margin:6px 0;color:#725260;font-size:12px;line-height:1.5; }
+.da-link { display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  padding:8px 11px;border:1px solid #d9b6c5;border-radius:10px;background:#fff;color:#74304b;
+  font:inherit;font-size:11.5px;font-weight:700;text-decoration:none;cursor:pointer; }
+.da-link:hover { background:#fbe9ef; }
+.da-link[hidden] { display:none!important; }
+.da-vazio { color:#7a5c69;font-size:12px;line-height:1.55;margin:0; }
+@media(max-width:440px) {
+  .da-painel { padding:12px;gap:14px; }
+  .da-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .da-card strong { font-size:23px; }
+  .da-bloco { padding:11px; }
+  .da-mapa { gap:4px; }
+  .da-mapa-dia { min-height:56px;padding:5px 2px; }
+  .da-mapa-valor { font-size:11px; }
+  .da-tabela-cabecalho,.da-tabela-linha { grid-template-columns:.8fr .6fr .85fr 1.25fr;gap:5px; }
+  .da-tabela-cabecalho { font-size:10px;padding:8px 6px; }
+  .da-tabela-linha { padding:9px 6px; }
+  .da-celula-quantidade { font-size:14px; }
+  .da-detalhe-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:350px) {
+  .da-detalhe-metricas { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .da-tabela-scroll { overflow-x:auto; }
+  .da-tabela-cabecalho,.da-tabela-linha { min-width:310px; }
+}
+@media(prefers-reduced-motion:reduce) { .da-progresso span { transition:none; } }
