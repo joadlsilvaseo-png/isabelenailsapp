@@ -176,24 +176,28 @@ test("Dashboard mantém indicadores financeiros e só oferece ações de leitura
   assert.match(worker, /"\.\/dashboardAgendaUI\.mjs"/);
 });
 
-test("UX mobile: cards de análise começam recolhidos, com setas nativas e acesso por teclado", async () => {
+test("UX mobile: cards de análise começam recolhidos, com setas nativas e teclado", async () => {
   const html = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../dashboard-agenda.css", import.meta.url), "utf8");
   const ui = await readFile(new URL("../dashboardAgendaUI.mjs", import.meta.url), "utf8");
   const blocos = ["da-secao-distribuicao", "da-secao-agendamentos", "da-detalhe", "da-secao-oportunidades"];
   for (const id of blocos) {
-    assert.match(html, new RegExp('<details class="[^"]*da-acordeao[^"]*" id="' + id + '"'));
-    assert.doesNotMatch(html, new RegExp('<details class="[^"]*da-acordeao[^"]*" id="' + id + '"[^>]*\\bopen\\b'));
+    const tag = html.match(new RegExp('<details[^>]+id="' + id + '"[^>]*>'))?.[0];
+    assert.ok(tag, id + " presente como card expansível");
+    assert.ok(tag.includes("da-acordeao"), id + " possui classe expansível");
+    assert.equal(tag.includes(" open"), false, id + " inicia fechado");
   }
-  assert.equal((html.match(/<summary class="da-bloco-cabecalho">/g) || []).length, 4);
-  assert.equal((html.match(/<\\/details>/g) || []).length, 4);
-  assert.match(css, /\\.da-acordeao > summary::after/);
-  assert.match(css, /\\.da-acordeao\\[open\\] > summary::after/);
-  assert.match(css, /summary:focus-visible/);
-  assert.match(css, /prefers-reduced-motion/);
-  assert.match(ui, /detalhes\\.open = true/);
-  assert.match(ui, /detalhes\\.scrollIntoView/);
-  assert.match(ui, /for \\(const id of \\["da-dias", "da-mapa", "da-oportunidades"\\]\\)/);
-  assert.match(html, /id="da-ocupacao"/);
-  assert.match(html, /id="da-agendamentos"/);
+  assert.equal(html.split('<summary class="da-bloco-cabecalho">').length - 1, 4);
+  assert.equal(html.split("</details>").length - 1, 4);
+  assert.ok(css.includes(".da-acordeao > summary::after"));
+  assert.ok(css.includes(".da-acordeao[open] > summary::after"));
+  assert.ok(css.includes(".da-acordeao:not([open]) > .da-bloco-conteudo"));
+  assert.ok(css.includes("display:none;"));
+  assert.ok(css.includes("summary:focus-visible"));
+  assert.ok(css.includes("prefers-reduced-motion"));
+  assert.ok(ui.includes("detalhes.open = true"));
+  assert.ok(ui.includes("detalhes.scrollIntoView"));
+  assert.ok(ui.includes('["da-dias", "da-mapa", "da-oportunidades"]'));
+  assert.ok(html.includes('id="da-ocupacao"'), "indicadores da visão geral continuam visíveis");
+  assert.ok(html.includes('id="da-agendamentos"'));
 });
