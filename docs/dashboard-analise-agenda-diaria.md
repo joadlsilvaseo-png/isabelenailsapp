@@ -52,3 +52,13 @@ leitura e não adicionam endpoints nem migrations. Testes em
 `.github/workflows/validar-dashboard-agenda.yml` verificam dias fechados,
 períodos especiais, API agrupada, sobreposições, contagens, datas
 históricas e preservação do Dashboard anterior.
+
+## UX de navegação no celular
+A distribuição diária, a tabela de agendamentos, o detalhamento do dia e as
+oportunidades são cards expansíveis nativos `<details>/<summary>`, todos
+**recolhidos inicialmente**, com seta que muda de direção. O resumo de
+indicadores continua visível. O toque ou teclado no cabeçalho abre/fecha cada
+painel sem alterar os dados. Ao selecionar uma data no mapa, tabela ou por
+"Ver dia", o detalhamento abre automaticamente e recebe rolagem até o card,
+respeitando a preferência por movimento reduzido. Nenhuma ação grava no
+calendário.

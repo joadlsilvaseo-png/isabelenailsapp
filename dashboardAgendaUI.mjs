@@ -89,6 +89,15 @@ function selecionarDia(data) {
   renderizarMapa();
   renderizarTabela();
   renderizarDetalhe();
+
+  // Ao escolher uma data no mapa, tabela ou em "Ver dia", revelar
+  // automaticamente os detalhes sem esconder as outras análises.
+  const detalhes = byId("da-detalhe");
+  if (detalhes) {
+    detalhes.open = true;
+    const reduzirMovimento = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    detalhes.scrollIntoView({ behavior: reduzirMovimento ? "auto" : "smooth", block: "start" });
+  }
 }
 function renderizarMapa() {
   const destino = byId("da-mapa");

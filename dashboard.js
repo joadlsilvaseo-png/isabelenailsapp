@@ -2334,7 +2334,7 @@ async function carregarDashboard() {
     // Módulo independente: os indicadores financeiros não aguardam a API de agenda.
     const usuarioAtual = auth.currentUser;
     if (usuarioAtual && document.body.dataset.accessState === "allowed") {
-      void import("./dashboardAgendaUI.mjs?v=1")
+      void import("./dashboardAgendaUI.mjs?v=2")
         .then(({ iniciarPainelAgenda }) => {
           if (auth.currentUser?.uid === usuarioAtual.uid
               && document.body.dataset.accessState === "allowed") {

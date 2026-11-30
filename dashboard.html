@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="base.css?v=1.0.4">
 
   <link rel="stylesheet" href="dashboard.css?v=2.0.0">
-  <link rel="stylesheet" href="dashboard-agenda.css?v=1">
+  <link rel="stylesheet" href="dashboard-agenda.css?v=2">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
 </head>
 
@@ -391,65 +391,78 @@
             </div>
             <p class="da-nota" id="da-nota">Ocupação é baseada em tempo, não apenas em quantidade de clientes.</p>
 
-            <div class="da-bloco">
-              <div class="da-bloco-cabecalho">
+
+            <!-- Cada card começa recolhido. O <summary> nativo mantém teclado e acessibilidade. -->
+            <details class="da-bloco da-acordeao" id="da-secao-distribuicao">
+              <summary class="da-bloco-cabecalho">
                 <div>
                   <h3>Distribuição diária da ocupação</h3>
-                  <p>Fotografia atual dos dias consultáveis; não é um histórico de evolução das reservas.</p>
+                  <p>Mapa da ocupação por data. Toque para visualizar.</p>
+                </div>
+              </summary>
+              <div class="da-bloco-conteudo">
+                <p class="da-nota">Fotografia atual dos dias consultáveis, não um histórico de evolução das reservas.</p>
+                <div id="da-mapa" class="da-mapa" aria-label="Mapa de ocupação do mês"></div>
+                <div class="da-legenda">
+                  <span><i class="da-cor da-cor--livre"></i> Até 35%</span>
+                  <span><i class="da-cor da-cor--media"></i> 36% a 74%</span>
+                  <span><i class="da-cor da-cor--alta"></i> 75% a 94%</span>
+                  <span><i class="da-cor da-cor--lotado"></i> 95%+</span>
+                  <span><i class="da-cor da-cor--sem"></i> Sem confirmação</span>
                 </div>
               </div>
-              <div id="da-mapa" class="da-mapa" aria-label="Mapa de ocupação do mês"></div>
-              <div class="da-legenda">
-                <span><i class="da-cor da-cor--livre"></i> Até 35%</span>
-                <span><i class="da-cor da-cor--media"></i> 36% a 74%</span>
-                <span><i class="da-cor da-cor--alta"></i> 75% a 94%</span>
-                <span><i class="da-cor da-cor--lotado"></i> 95%+</span>
-                <span><i class="da-cor da-cor--sem"></i> Sem confirmação</span>
-              </div>
-            </div>
+            </details>
 
-            <div class="da-bloco">
-              <div class="da-bloco-cabecalho">
+            <details class="da-bloco da-acordeao" id="da-secao-agendamentos">
+              <summary class="da-bloco-cabecalho">
                 <div>
                   <h3>Agendamentos por dia</h3>
-                  <p>Todos os dias do mês, inclusive fechados. Selecione uma data para conferir os horários.</p>
+                  <p>Quantidade e duração de atendimentos em todos os dias do mês.</p>
+                </div>
+              </summary>
+              <div class="da-bloco-conteudo">
+                <p class="da-nota">Inclui dias fechados. Toque em uma data para consultar seus horários.</p>
+                <div class="da-tabela-scroll">
+                  <div class="da-tabela-cabecalho" aria-hidden="true">
+                    <span>Dia</span><span>Atendimentos</span><span>Tempo reservado</span><span>Ocupação / situação</span>
+                  </div>
+                  <div id="da-dias" class="da-dias" aria-label="Lista de agendamentos por dia"></div>
                 </div>
               </div>
-              <div class="da-tabela-scroll">
-                <div class="da-tabela-cabecalho" aria-hidden="true">
-                  <span>Dia</span><span>Atendimentos</span><span>Tempo reservado</span><span>Ocupação / situação</span>
-                </div>
-                <div id="da-dias" class="da-dias" aria-label="Lista de agendamentos por dia"></div>
-              </div>
-            </div>
+            </details>
 
-            <div class="da-bloco da-detalhe" id="da-detalhe" aria-live="polite">
-              <div class="da-bloco-cabecalho">
+            <details class="da-bloco da-detalhe da-acordeao" id="da-detalhe" aria-live="polite">
+              <summary class="da-bloco-cabecalho">
                 <div>
                   <h3 id="da-detalhe-titulo">Detalhamento do dia</h3>
-                  <p id="da-detalhe-subtitulo">Selecione uma data acima para explorar a agenda.</p>
+                  <p id="da-detalhe-subtitulo">Selecione uma data no mapa ou na lista para consultar os horários.</p>
                 </div>
-                <a id="da-gerenciar" class="da-link" href="admin-calendario.html" hidden>
+              </summary>
+              <div class="da-bloco-conteudo">
+                <a id="da-gerenciar" class="da-link da-gerenciar-link" href="admin-calendario.html" hidden>
                   Gerenciar bloqueios
                 </a>
+                <div id="da-detalhe-dados" class="da-detalhe-metricas"></div>
+                <p class="da-nota" id="da-detalhe-alerta"></p>
+                <div class="da-detalhe-grid" id="da-detalhe-grade" aria-label="Intervalos de 15 minutos"></div>
+                <h4 class="da-subtitulo">Atendimentos registrados</h4>
+                <div id="da-detalhe-agendamentos" class="da-agendamentos-dia"></div>
               </div>
-              <div id="da-detalhe-dados" class="da-detalhe-metricas"></div>
-              <p class="da-nota" id="da-detalhe-alerta"></p>
-              <div class="da-detalhe-grid" id="da-detalhe-grade" aria-label="Intervalos de 15 minutos"></div>
-              <h4 class="da-subtitulo">Atendimentos registrados</h4>
-              <div id="da-detalhe-agendamentos" class="da-agendamentos-dia"></div>
-            </div>
+            </details>
 
-            <div class="da-bloco">
-              <div class="da-bloco-cabecalho">
+            <details class="da-bloco da-acordeao" id="da-secao-oportunidades">
+              <summary class="da-bloco-cabecalho">
                 <div>
                   <h3>Oportunidades de planejamento</h3>
-                  <p>Sugestões para análise. Nenhum horário será liberado automaticamente.</p>
+                  <p>Sugestões para analisar horários disponíveis e possíveis aberturas.</p>
                 </div>
+              </summary>
+              <div class="da-bloco-conteudo">
+                <p class="da-nota">Nenhum horário é liberado automaticamente.</p>
+                <div id="da-oportunidades" class="da-oportunidades"></div>
+                <p class="da-nota">Dias fechados por regra precisam de revisão do motor de agendamento no frontend e na API. O Gerenciar Calendário reabre apenas bloqueios manuais.</p>
               </div>
-              <div id="da-oportunidades" class="da-oportunidades"></div>
-              <p class="da-nota">Dias fechados por regra precisam de revisão do motor de agendamento no frontend e na API. O Gerenciar Calendário reabre apenas bloqueios manuais.</p>
-            </div>
+            </details>
           </section>
 
           <section class="dashboard-chart-card" aria-labelledby="dashboard-evolution-title">
@@ -602,7 +615,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
-  <script type="module" src="dashboard.js?v=2.0.2"></script>
+  <script type="module" src="dashboard.js?v=2.0.3"></script>
 
   <script src="app.js?v=2.0.0" defer></script>
 
