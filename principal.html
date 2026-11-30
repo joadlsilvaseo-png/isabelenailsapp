@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="principal.css?v=1.1.3">
   <link rel="stylesheet" href="avaliacoes-google.css?v=1">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
-  <link rel="stylesheet" href="./assistenteGestao.css?v=6">
+  <link rel="stylesheet" href="./assistenteGestao.css?v=7">
 </head>
 
 <body data-page="principal" data-user-role="loading">
@@ -250,6 +250,29 @@
                 </div>
                 <p class="ig-resumo-leitura" data-ig-resumo-leitura></p>
               </div>
+
+              <!-- Projeção mensal independente: não bloqueia o Resumo Inteligente nem os lembretes. -->
+              <section class="ig-ocupacao" aria-labelledby="ig-ocupacao-titulo">
+                <div class="ig-ocupacao-topo">
+                  <div>
+                    <span class="ig-legenda">Planejamento da agenda</span>
+                    <h3 id="ig-ocupacao-titulo">Ocupação mensal</h3>
+                  </div>
+                  <span class="ig-ocupacao-mes" data-ig-ocupacao-mes>Consultando...</span>
+                </div>
+                <div class="ig-ocupacao-indicador">
+                  <strong data-ig-ocupacao-percentual>—</strong>
+                  <span>da agenda reservada</span>
+                </div>
+                <div class="ig-ocupacao-trilha" data-ig-ocupacao-trilha role="progressbar"
+                     aria-label="Ocupação da agenda no período"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span class="ig-ocupacao-barra" data-ig-ocupacao-barra></span>
+                </div>
+                <p class="ig-ocupacao-leitura" data-ig-ocupacao-leitura role="status" aria-live="polite">
+                  Conferindo horários, agendamentos e bloqueios...
+                </p>
+              </section>
 
               <div id="ig-home-expansivel" class="ig-expansivel" data-ig-expansivel hidden>
                 <p class="ig-livre-nota" data-ig-livre-nota hidden></p>

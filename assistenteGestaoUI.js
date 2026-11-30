@@ -1,7 +1,8 @@
 /** Assistente Isabele: somente leitura após autenticação administrativa. */
 import { auth, db } from "./firebase-config.js";
 import { getDocs, collection } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
-import { obterHojeSaoPaulo, obterJanelasAtendimento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.1.0";
+import { obterHojeSaoPaulo, obterJanelasAtendimento, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.1.0";
+import { prepararPeriodoOcupacaoMensal, agruparDatasOcupacao, calcularOcupacaoMensal } from "./assistenteOcupacaoMensal.mjs?v=1";
 import { montarVisaoGestao, formatarDuracao, formatarDataBR, mensagemRetorno, linkWhatsApp } from "./assistenteGestaoCore.mjs?v=3";
 
 const $ = (root, seletor) => root.querySelector(seletor);
@@ -32,6 +33,81 @@ async function consultarPix(user, data, expediente) {
   } catch (error) {
     console.warn("[Assistente Gestão] Tempo livre não confirmado:", error.message);
     return null; // Não estimar disponibilidade se o PIX/bloqueios não puderem ser consultados.
+  }
+}
+// Consulta em lote por semana, com no máximo 7 datas corridas por chamada.
+// A API devolve bloqueios e reservas; reservas PIX pendentes não são
+// atendimentos confirmados e não entram na ocupação percentual.
+async function consultarBloqueiosMes(user, periodo) {
+  const grupos = agruparDatasOcupacao(periodo);
+  const token = await user.getIdToken();
+  const consultas = grupos.map(async (datas) => {
+    const url = new URL("/api/pix/disponibilidade", window.location.origin);
+    url.searchParams.set("datas", datas.join(","));
+    const resposta = await fetch(url, { cache: "no-store",
+      headers: { Authorization: "Bearer " + token } });
+    if (!resposta.ok) throw new Error("Bloqueios mensais indisponíveis");
+    const json = await resposta.json();
+    if (!json?.intervalosPorData || typeof json.intervalosPorData !== "object") {
+      throw new Error("Bloqueios mensais inválidos");
+    }
+    return datas.map((data) => {
+      const intervalos = json.intervalosPorData[data];
+      if (!Array.isArray(intervalos) || intervalos.some((p) =>
+        p?.tipo !== "bloqueio" && p?.tipo !== "reserva")) {
+        throw new Error("Dados de bloqueios inesperados");
+      }
+      return [data, intervalos.filter((p) => p.tipo === "bloqueio")];
+    });
+  });
+  return Object.fromEntries((await Promise.all(consultas)).flat());
+}
+function minutosEmHorasTexto(minutos) {
+  const h = Math.floor(minutos / 60), m = minutos % 60;
+  return h + "h" + (m ? String(m).padStart(2, "0") : "");
+}
+async function atualizarOcupacaoMensal(root, user, hoje, agora, agendamentos, autorizado) {
+  const periodo = prepararPeriodoOcupacaoMensal(hoje, obterJanelaAgendamento(agora).fim);
+  if (!periodo || !autorizado()) return;
+  set(root, "[data-ig-ocupacao-mes]", periodo.titulo);
+  const valor = $(root, "[data-ig-ocupacao-percentual]");
+  const barra = $(root, "[data-ig-ocupacao-barra]");
+  const trilha = $(root, "[data-ig-ocupacao-trilha]");
+  const indisponivel = (mensagem) => {
+    if (!autorizado()) return;
+    if (valor) valor.textContent = "—";
+    if (barra) barra.style.width = "0%";
+    if (trilha) {
+      trilha.removeAttribute("aria-valuenow");
+      trilha.setAttribute("aria-valuetext", "Ocupação indisponível");
+    }
+    set(root, "[data-ig-ocupacao-leitura]", mensagem);
+  };
+  try {
+    const bloqueiosPorData = await consultarBloqueiosMes(user, periodo);
+    if (!autorizado()) return;
+    const ocupacao = calcularOcupacaoMensal({ periodo, agendamentos, bloqueiosPorData });
+    if (!ocupacao.disponivel) {
+      indisponivel(ocupacao.motivo);
+      return;
+    }
+    const percentualTexto = new Intl.NumberFormat("pt-BR", {
+      maximumFractionDigits: 1,
+    }).format(ocupacao.percentual) + "%";
+    if (valor) valor.textContent = percentualTexto;
+    if (barra) barra.style.width = ocupacao.percentual + "%";
+    if (trilha) {
+      trilha.setAttribute("aria-valuenow", String(Math.round(ocupacao.percentual)));
+      trilha.setAttribute("aria-valuetext", percentualTexto + " da agenda reservada");
+    }
+    set(root, "[data-ig-ocupacao-leitura]",
+      (periodo.parcial ? "Agenda restante no período: " : "Agenda do mês: ")
+      + minutosEmHorasTexto(ocupacao.reservadosMinutos) + " reservadas de "
+      + minutosEmHorasTexto(ocupacao.capacidadeMinutos)
+      + " disponíveis para atendimento.");
+  } catch (error) {
+    console.warn("[Assistente Gestão] Ocupação mensal indisponível:", error.message);
+    indisponivel("Não foi possível confirmar a agenda mensal. Consulte o calendário.");
   }
 }
 function destino(item, contexto) {
@@ -266,12 +342,17 @@ export async function iniciarAssistenteGestao({ user, contexto = "home" }) {
       consultarPix(user, hoje, janelas),
     ]);
     if (!autorizado()) return;
+    const registrosAgendamentos = agendamentos.docs.map((d) => ({ id: d.id, ...d.data() }));
     const visao = montarVisaoGestao({
       hoje, horarioAtual: horaSP(agora), janelas, intervalosPix,
-      agendamentos: agendamentos.docs.map((d) => ({ id: d.id, ...d.data() })),
+      agendamentos: registrosAgendamentos,
       clientes: clientes.docs.map((d) => ({ id: d.id, ...d.data() })),
     });
     exibir(root, visao, contexto);
+    // Carregar o percentual sem atrasar as métricas e lembretes existentes.
+    if (contexto === "home") {
+      void atualizarOcupacaoMensal(root, user, hoje, agora, registrosAgendamentos, autorizado);
+    }
   } catch (error) {
     if (!autorizado()) return;
     console.error("[Assistente Gestão] Erro de leitura:", error);
