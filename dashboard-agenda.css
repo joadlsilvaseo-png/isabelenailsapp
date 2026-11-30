@@ -169,6 +169,10 @@
   padding:14px;
   min-width:0;
 }
+/* Sobrescreve explicitamente o display:grid quando o details está fechado. */
+.da-acordeao:not([open]) > .da-bloco-conteudo {
+  display:none;
+}
 .da-gerenciar-link {
   justify-self:start;
 }
