@@ -4,7 +4,7 @@
 // ======================================================
 
 const CACHE_PREFIX = "im-nails";
-const CACHE_VERSION = "v41";
+const CACHE_VERSION = "v42";
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${CACHE_VERSION}`;
 
@@ -71,6 +71,7 @@ const APP_SHELL = [
   "./admin-assistente.js",
   "./admin-calendario-regras.mjs",
   "./agendamento.js",
+  "./agendaAno2027Front.mjs",
   "./agendamentoDisponibilidade.js",
   "./infra/backend/src/agendaBuffer.mjs",
   "./agendamentoMes.mjs",

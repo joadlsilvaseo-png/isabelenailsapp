@@ -157,3 +157,44 @@ test("API de disponibilidade bloqueia datas fora da janela antes de consultar o 
   const query = diario.indexOf("pool.query(");
   assert.ok(guard >= 0 && guard < query);
 });
+
+
+test("2027 fica oculto na interface, sem alterar a janela móvel compartilhada", async () => {
+  const { MESES_2027_ABERTOS_FRONT, dataPermitidaNoCalendarioFront } =
+    await import("../agendaAno2027Front.mjs");
+  assert.deepEqual(MESES_2027_ABERTOS_FRONT, []);
+  for (let mes = 1; mes <= 12; mes++) {
+    const data = "2027-" + String(mes).padStart(2, "0") + "-10";
+    assert.equal(dataPermitidaNoCalendarioFront(data), false, data);
+  }
+  assert.equal(dataPermitidaNoCalendarioFront("2026-12-28"), true);
+  assert.equal(dataPermitidaNoCalendarioFront("2028-01-10"), true);
+  assert.equal(dataPermitidaNoCalendarioFront("2027-99-10"), false);
+  assert.equal(dataPermitidaNoCalendarioFront("dados-invalidos"), false);
+
+  const agora = new Date("2026-12-09T14:00:00Z");
+  assert.deepEqual(obterJanelaAgendamento(agora), {
+    inicio: "2026-12-09", fim: "2027-01-09",
+  });
+  // A API e as regras de janeiro continuam funcionando como antes.
+  assert.equal(validarDataNaJanela("2027-01-05", agora).valido, true);
+  assert.equal(dataPermitidaNoCalendarioFront("2027-01-05"), false);
+  assert.equal(validarDataGerenciavel("2027-01-05", agora).valido, true);
+});
+
+test("novo agendamento e reagendamento compartilham o filtro visual de 2027", async () => {
+  const html = await readFile(new URL("../agendamento.html", import.meta.url), "utf8");
+  const frontend = await readFile(new URL("../agendamento.js", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
+  assert.match(frontend, /dataPermitidaNoCalendarioFront\(dataIso\)/);
+  assert.match(frontend, /!dezembroBloqueado && !ano2027Bloqueado/);
+  assert.match(frontend, /dataPermitidaNoCalendarioFront\(data\) && validarDataNaJanela\(data\)\.valido/);
+  assert.match(frontend, /async function renderizarHorarios\(dataIso, servicoDuracao, reagendarId/);
+  assert.match(frontend, /if \(!dataPermitidaNoCalendarioFront\(dataIso\)\)/);
+  assert.match(frontend, /Agenda ainda não disponível/);
+  assert.match(html, /src="agendamento\.js\?v=2\.12\.2"/);
+  assert.match(frontend, /agendaAno2027Front\.mjs\?v=1/);
+  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.3\.1/);
+  assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);
+  assert.match(worker, /const CACHE_VERSION = "v42"/);
+});
