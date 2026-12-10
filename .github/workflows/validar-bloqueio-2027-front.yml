@@ -1,0 +1,33 @@
+name: Validar bloqueio visual 2027
+
+on:
+  pull_request:
+    paths:
+      - "agendamento.js"
+      - "agendamento.html"
+      - "agendaAno2027Front.mjs"
+      - "scripts/agenda-regras.test.mjs"
+      - "scripts/agenda-dezembro-2026.test.mjs"
+      - ".github/workflows/validar-bloqueio-2027-front.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agendamento.js"
+      - "agendamento.html"
+      - "agendaAno2027Front.mjs"
+      - "scripts/agenda-regras.test.mjs"
+
+jobs:
+  agenda-2027-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar sintaxe do frontend
+        run: |
+          node --check agendamento.js
+          node --check agendaAno2027Front.mjs
+      - name: Garantir agenda de dezembro e janela original
+        run: node --test scripts/agenda-regras.test.mjs scripts/agenda-dezembro-2026.test.mjs
