@@ -6,7 +6,7 @@ import { obterIdConsultaDisponibilidadePix } from "./agendamentoPixConsulta.mjs?
 import { criarRastreamentoAgendamento, vincularRastreamentoCheckout } from "./bookingAnalytics.mjs?v=1.1.0";
 import { consultarDisponibilidadePix, consultarDisponibilidadePixPeriodo, reagendarAgendamentoApi, consultarReagendamentoPixConfigApi, consultarReagendamentoPixPagoApi } from "./agendamentosApi.js";
 import { consultarIntervalosDisponibilidade, validarIntervalos, intervaloSobrepoeDisponibilidade, } from "./agendamentoDisponibilidade.js?v=2.2.1";
-import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.1";
+import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA, dataLiberadaParaNovosAgendamentos2027 } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.2";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import {
   collection,
@@ -477,10 +477,12 @@ function gerarCalendarioDias(container) {
     const dataAtual = new Date(cursor);
     const dataIso = formatarDataIsoLocal(dataAtual);
     const especial = obterExpedienteEspecialDezembro2026(dataIso);
-    // December stays hidden until an explicit future release.
+    // Dezembro mantém sua abertura própria; 2027 só abre após autorização.
     const dezembroBloqueado = dataIso.startsWith("2026-12") && !AGENDA_DEZEMBRO_2026_ABERTA;
+    const ano2027Bloqueado = !dataLiberadaParaNovosAgendamentos2027(dataIso);
 
-    if (!dezembroBloqueado && (especial ? especial.aberto : diasAtendimento.has(cursor.getDay()))) {
+    if (!dezembroBloqueado && !ano2027Bloqueado
+        && (especial ? especial.aberto : diasAtendimento.has(cursor.getDay()))) {
 
       const botao = document.createElement("button");
 
@@ -528,6 +530,16 @@ function gerarCalendarioDias(container) {
   configurarNavegacaoMes(container, dias);
 
   const primeiraData = dias[0];
+
+  if (!primeiraData) {
+    // Ao avançar para 2027, não deixar calendário vazio sem explicação.
+    localStorage.removeItem("dataAgendamento");
+    localStorage.removeItem("dataAgendamentoISO");
+    const mensagem = document.createElement("p");
+    mensagem.className = "agendamento-time-state";
+    mensagem.textContent = "Agenda ainda não disponível. Novos horários serão divulgados após a abertura oficial.";
+    container.appendChild(mensagem);
+  }
 
   if (primeiraData) {
     primeiraData.classList.add("agendamento-date--active");

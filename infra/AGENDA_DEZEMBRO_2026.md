@@ -95,3 +95,35 @@ Com a chave habilitada, validar as 31 datas: os oito dias fechados permanecem in
 7. Este release não implementa filtro de clientes fixas: a profissional declarou que quem usa atualmente o app é cliente fixa. Contas novas que se cadastrarem também poderão ver a agenda aberta; se isso não for desejado, implantar uma regra de elegibilidade específica.
 
 **Atenção:** não basta implantar apenas a tela ou apenas a API. O histórico de agendamentos, os bloqueios administrativos e as configurações financeiras devem permanecer intactos.
+
+
+## Restrição de reservas de 2027 — 09/12/2026
+
+**Decisão:** bloquear novas reservas e destinos de reagendamento entre
+01/01/2027 e 31/12/2027 até autorização explícita, preservando dezembro/2026,
+a janela móvel atual e a preparação do calendário administrativo.
+
+- Configuração em `infra/backend/src/agendamentoRegras.mjs`:
+  `MESES_2027_LIBERADOS = []`. Para liberar janeiro posteriormente, inserir
+  `"2027-01"` nessa lista, apenas após autorização e publicação coordenada.
+- `obterJanelaAgendamento` permanece **inalterada**: avança um mês à frente.
+- `validarDataNaJanela` recusa datas não liberadas de 2027; é utilizada por
+  `validarHorarioPix` na API de reserva PIX, sem sinal e reagendamento, além
+  da consulta autenticada de disponibilidade PIX.
+- `agendamento.js` não renderiza datas de 2027 bloqueadas, mesmo quando a
+  janela móvel as inclui, e mostra mensagem amigável quando nenhuma data
+  está aberta. A confirmação segue protegida pela mesma validação.
+- `obterMesesGerenciaveis` e `validarDataGerenciavel` permanecem
+  inalterados: a administradora pode preparar janeiro e outros meses.
+- **Não cancela, apaga nem altera agendamentos existentes.** Exceções de
+  dezembro/2026 e seus dias abertos/fechados permanecem intactos.
+
+### Publicação
+
+O frontend é publicado pela Vercel após merge em `main`; o backend da
+agenda/PIX roda na **VPS em Docker, com deploy separado**. O merge por si
+só **não bloqueia chamadas antigas à API de produção**: para impor a regra
+em todas as rotas, atualizar primeiro a VPS usando o runbook de deploy seguro,
+validar que a API rejeita 2027 e, em seguida, confirmar o frontend atualizado.
+Não criar reservas reais ou mexer em pagamentos e agendamentos para testar.
+Quando a abertura for autorizada, publicar backend e frontend em conjunto.
