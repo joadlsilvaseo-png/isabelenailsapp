@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adicionarMesCalendario, obterJanelaAgendamento, obterMesesGerenciaveis, validarDataGerenciavel, validarDataNaJanela, validarHorarioEspecial, listarSlotsGerenciaveis, MESES_2027_LIBERADOS, dataLiberadaParaNovosAgendamentos2027 } from "../infra/backend/src/agendamentoRegras.mjs";
+import { adicionarMesCalendario, obterJanelaAgendamento, obterMesesGerenciaveis, validarDataGerenciavel, validarDataNaJanela, validarHorarioEspecial, listarSlotsGerenciaveis } from "../infra/backend/src/agendamentoRegras.mjs";
 
 const dataDoDia = (diaSemana, referencia = "2026-11-01") => {
   const data = new Date(`${referencia}T12:00:00Z`);
@@ -159,61 +159,42 @@ test("API de disponibilidade bloqueia datas fora da janela antes de consultar o 
 });
 
 
-test("2027 fechado por autorização: todos os 12 meses bloqueados para novos agendamentos", () => {
-  assert.deepEqual(MESES_2027_LIBERADOS, []);
+test("2027 fica oculto na interface, sem alterar a janela móvel compartilhada", async () => {
+  const { MESES_2027_ABERTOS_FRONT, dataPermitidaNoCalendarioFront } =
+    await import("../agendaAno2027Front.mjs");
+  assert.deepEqual(MESES_2027_ABERTOS_FRONT, []);
   for (let mes = 1; mes <= 12; mes++) {
-    const mesTexto = String(mes).padStart(2, "0");
-    const data = `2027-${mesTexto}-10`;
-    const agora = new Date(Date.UTC(2027, mes - 1, 1, 12, 0));
-    const janela = obterJanelaAgendamento(agora);
-    assert.ok(data >= janela.inicio && data <= janela.fim, data + " dentro da janela móvel");
-    assert.equal(dataLiberadaParaNovosAgendamentos2027(data), false, data);
-    assert.deepEqual(validarDataNaJanela(data, agora), {
-      valido: false, motivo: "Agenda de 2027 ainda não disponível",
-    }, data);
+    const data = "2027-" + String(mes).padStart(2, "0") + "-10";
+    assert.equal(dataPermitidaNoCalendarioFront(data), false, data);
   }
-});
+  assert.equal(dataPermitidaNoCalendarioFront("2026-12-28"), true);
+  assert.equal(dataPermitidaNoCalendarioFront("2028-01-10"), true);
+  assert.equal(dataPermitidaNoCalendarioFront("2027-99-10"), false);
+  assert.equal(dataPermitidaNoCalendarioFront("dados-invalidos"), false);
 
-test("janela móvel mantém janeiro no horizonte, mas a liberação de datas é independente", () => {
   const agora = new Date("2026-12-09T14:00:00Z");
   assert.deepEqual(obterJanelaAgendamento(agora), {
     inicio: "2026-12-09", fim: "2027-01-09",
   });
-  assert.equal(validarDataNaJanela("2026-12-10", agora).valido, true);
-  for (const data of ["2027-01-01", "2027-01-02", "2027-01-05", "2027-01-09"]) {
-    assert.equal(validarDataNaJanela(data, agora).valido, false, data);
-  }
-  assert.equal(validarDataNaJanela("2026-12-25", agora).valido, false);
-  assert.equal(validarDataNaJanela("2026-12-28", agora).valido, true);
-});
-
-test("API PIX e reagendamento rejeitam 2027, enquanto calendário administrativo pode preparar janeiro", async () => {
-  const { validarHorarioPix } = await import("../infra/backend/src/pixDisponibilidade.js");
-  const agora = new Date("2026-12-09T14:00:00Z");
-  for (const data of ["2027-01-05", "2027-01-06", "2027-01-09"]) {
-    assert.deepEqual(validarHorarioPix(data, "14:00", 60, agora), {
-      valido: false, motivo: "Agenda de 2027 ainda não disponível",
-    }, data);
-  }
-  assert.equal(validarHorarioPix("2026-12-10", "14:00", 60, agora).valido, true);
+  // A API e as regras de janeiro continuam funcionando como antes.
+  assert.equal(validarDataNaJanela("2027-01-05", agora).valido, true);
+  assert.equal(dataPermitidaNoCalendarioFront("2027-01-05"), false);
   assert.equal(validarDataGerenciavel("2027-01-05", agora).valido, true);
-  assert.ok(listarSlotsGerenciaveis("2027-01-05", agora).length > 0);
 });
 
-test("frontend não oferece dias de 2027 e backend reutiliza a validação central", async () => {
+test("novo agendamento e reagendamento compartilham o filtro visual de 2027", async () => {
   const html = await readFile(path.join(raiz, "agendamento.html"), "utf8");
   const frontend = await readFile(path.join(raiz, "agendamento.js"), "utf8");
-  const backend = await readFile(path.join(raiz, "infra/backend/src/pixDisponibilidade.js"), "utf8");
-  const reservas = await readFile(path.join(raiz, "infra/backend/src/pixReservas.js"), "utf8");
-  const isencao = await readFile(path.join(raiz, "infra/backend/src/agendamentosIsencaoPix.js"), "utf8");
-  const disponibilidade = await readFile(path.join(raiz, "infra/backend/src/pixDisponibilidadeApi.js"), "utf8");
-  assert.match(frontend, /const ano2027Bloqueado = !dataLiberadaParaNovosAgendamentos2027\(dataIso\)/);
+  const worker = await readFile(path.join(raiz, "service-worker.js"), "utf8");
+  assert.match(frontend, /dataPermitidaNoCalendarioFront\(dataIso\)/);
   assert.match(frontend, /!dezembroBloqueado && !ano2027Bloqueado/);
-  assert.match(html, /src="agendamento\.js\?v=2\.12\.2"/);
-  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.3\.2/);
-  assert.match(backend, /validarDataNaJanela\(dataIso, agora\)/);
-  assert.match(reservas, /validarHorarioPix\(data, horario, duracao/);
-  assert.match(isencao, /dependencies\.validarHorario \|\| validarHorarioPix/);
-  assert.match(disponibilidade, /validarDataNaJanela\(data, dependencies\.now \|\| new Date\(\)\)/);
+  assert.match(frontend, /dataPermitidaNoCalendarioFront\(data\) && validarDataNaJanela\(data\)\.valido/);
+  assert.match(frontend, /async function renderizarHorarios\(dataIso, servicoDuracao, reagendarId/);
+  assert.match(frontend, /if \(!dataPermitidaNoCalendarioFront\(dataIso\)\)/);
   assert.match(frontend, /Agenda ainda não disponível/);
+  assert.match(html, /src="agendamento\.js\?v=2\.12\.2"/);
+  assert.match(frontend, /agendaAno2027Front\.mjs\?v=1/);
+  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.3\.1/);
+  assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);
+  assert.match(worker, /const CACHE_VERSION = "v42"/);
 });

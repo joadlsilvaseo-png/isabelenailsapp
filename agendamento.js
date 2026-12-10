@@ -6,7 +6,8 @@ import { obterIdConsultaDisponibilidadePix } from "./agendamentoPixConsulta.mjs?
 import { criarRastreamentoAgendamento, vincularRastreamentoCheckout } from "./bookingAnalytics.mjs?v=1.1.0";
 import { consultarDisponibilidadePix, consultarDisponibilidadePixPeriodo, reagendarAgendamentoApi, consultarReagendamentoPixConfigApi, consultarReagendamentoPixPagoApi } from "./agendamentosApi.js";
 import { consultarIntervalosDisponibilidade, validarIntervalos, intervaloSobrepoeDisponibilidade, } from "./agendamentoDisponibilidade.js?v=2.2.1";
-import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA, dataLiberadaParaNovosAgendamentos2027 } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.2";
+import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.1";
+import { dataPermitidaNoCalendarioFront } from "./agendaAno2027Front.mjs?v=1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import {
   collection,
@@ -77,7 +78,7 @@ function validarAgendamento(data, hora) {
 
   if (!dataOk || !horaOk) return false;
 
-  return validarDataNaJanela(data).valido;
+  return dataPermitidaNoCalendarioFront(data) && validarDataNaJanela(data).valido;
 }
 
 function formatarDataIsoLocal(data) {
@@ -479,7 +480,7 @@ function gerarCalendarioDias(container) {
     const especial = obterExpedienteEspecialDezembro2026(dataIso);
     // Dezembro mantém sua abertura própria; 2027 só abre após autorização.
     const dezembroBloqueado = dataIso.startsWith("2026-12") && !AGENDA_DEZEMBRO_2026_ABERTA;
-    const ano2027Bloqueado = !dataLiberadaParaNovosAgendamentos2027(dataIso);
+    const ano2027Bloqueado = !dataPermitidaNoCalendarioFront(dataIso);
 
     if (!dezembroBloqueado && !ano2027Bloqueado
         && (especial ? especial.aberto : diasAtendimento.has(cursor.getDay()))) {
@@ -654,6 +655,16 @@ async function renderizarHorarios(dataIso, servicoDuracao, reagendarId = null, s
   if (!container || !dataIso) {
     console.error("Contêiner de horários ou data não encontrados.");
 
+    return;
+  }
+
+  // Valida também o acesso por link de reagendamento/dados antigos no storage.
+  // Nenhuma chamada de disponibilidade deve ser feita a partir do novo front
+  // para datas ainda não autorizadas.
+  if (!dataPermitidaNoCalendarioFront(dataIso)) {
+    container.textContent = "Agenda de 2027 ainda não disponível. Aguarde a abertura oficial.";
+    if (availabilityElement) availabilityElement.textContent = "Indisponível";
+    atualizarResumoAgendamento();
     return;
   }
 

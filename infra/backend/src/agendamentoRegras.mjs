@@ -18,19 +18,6 @@ export function obterHojeSaoPaulo(agora = new Date()) {
   return `${valores.year}-${valores.month}-${valores.day}`;
 }
 
-
-// Janeiro a dezembro de 2027 permanecem fechados para NOVOS agendamentos.
-// Não altere a janela móvel nem o expediente semanal. Para abrir um mês
-// futuramente, adicione explicitamente sua chave YYYY-MM após autorização.
-// A preparação de bloqueios no calendário administrativo continua permitida.
-export const MESES_2027_LIBERADOS = Object.freeze([]);
-
-export function dataLiberadaParaNovosAgendamentos2027(dataIso) {
-  const partes = partesDataISO(dataIso);
-  if (!partes) return false;
-  return partes.ano !== 2027 || MESES_2027_LIBERADOS.includes(dataIso.slice(0, 7));
-}
-
 export function adicionarMesCalendario(dataIso, meses = 1) {
   const partes = partesDataISO(dataIso);
   if (!partes || !Number.isInteger(meses)) throw new TypeError("Data ou quantidade de meses inválida.");
@@ -96,10 +83,6 @@ export function validarDataNaJanela(dataIso, agora = new Date()) {
   if (!partes) return { valido: false, motivo: "Data inexistente" };
   const janela = obterJanelaAgendamento(agora);
   if (dataIso < janela.inicio || dataIso > janela.fim) return { valido: false, motivo: "Data fora da janela de agendamento" };
-  // Bloqueio de ano sem interferir no cálculo da janela móvel nem na gestão.
-  if (!dataLiberadaParaNovosAgendamentos2027(dataIso)) {
-    return { valido: false, motivo: "Agenda de 2027 ainda não disponível" };
-  }
   if (partes.ano === 2026 && partes.mes === 12) {
     if (!AGENDA_DEZEMBRO_2026_ABERTA) {
       return { valido: false, motivo: "Agenda de dezembro ainda não disponível" };

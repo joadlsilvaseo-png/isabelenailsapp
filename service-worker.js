@@ -71,6 +71,7 @@ const APP_SHELL = [
   "./admin-assistente.js",
   "./admin-calendario-regras.mjs",
   "./agendamento.js",
+  "./agendaAno2027Front.mjs",
   "./agendamentoDisponibilidade.js",
   "./infra/backend/src/agendaBuffer.mjs",
   "./agendamentoMes.mjs",
