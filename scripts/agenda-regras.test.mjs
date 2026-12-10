@@ -183,9 +183,9 @@ test("2027 fica oculto na interface, sem alterar a janela móvel compartilhada",
 });
 
 test("novo agendamento e reagendamento compartilham o filtro visual de 2027", async () => {
-  const html = await readFile(path.join(raiz, "agendamento.html"), "utf8");
-  const frontend = await readFile(path.join(raiz, "agendamento.js"), "utf8");
-  const worker = await readFile(path.join(raiz, "service-worker.js"), "utf8");
+  const html = await readFile(new URL("../agendamento.html", import.meta.url), "utf8");
+  const frontend = await readFile(new URL("../agendamento.js", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
   assert.match(frontend, /dataPermitidaNoCalendarioFront\(dataIso\)/);
   assert.match(frontend, /!dezembroBloqueado && !ano2027Bloqueado/);
   assert.match(frontend, /dataPermitidaNoCalendarioFront\(data\) && validarDataNaJanela\(data\)\.valido/);
