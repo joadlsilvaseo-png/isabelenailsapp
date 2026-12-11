@@ -2,6 +2,7 @@
 import { auth, db } from "./firebase-config.js";
 import { getDocs, collection } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 import { obterHojeSaoPaulo, obterJanelasAtendimento, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.1.0";
+import { consultasLimitadas } from "./agendaConsultasLimitadas.mjs?v=1";
 import { prepararPeriodoOcupacaoMensal, agruparDatasOcupacao, calcularOcupacaoMensal } from "./assistenteOcupacaoMensal.mjs?v=1";
 import { montarVisaoGestao, formatarDuracao, formatarDataBR, mensagemRetorno, linkWhatsApp } from "./assistenteGestaoCore.mjs?v=3";
 
@@ -25,6 +26,7 @@ async function consultarPix(user, data, expediente) {
     const url = new URL("/api/pix/disponibilidade", window.location.origin);
     url.searchParams.set("data", data);
     const resposta = await fetch(url, { cache: "no-store",
+      signal: AbortSignal.timeout(12000),
       headers: { Authorization: "Bearer " + await user.getIdToken() } });
     if (!resposta.ok) throw new Error("Disponibilidade indisponível");
     const conteudo = await resposta.json();
@@ -41,10 +43,11 @@ async function consultarPix(user, data, expediente) {
 async function consultarBloqueiosMes(user, periodo) {
   const grupos = agruparDatasOcupacao(periodo);
   const token = await user.getIdToken();
-  const consultas = grupos.map(async (datas) => {
+  const consultas = await consultasLimitadas(grupos, async (datas) => {
     const url = new URL("/api/pix/disponibilidade", window.location.origin);
     url.searchParams.set("datas", datas.join(","));
     const resposta = await fetch(url, { cache: "no-store",
+      signal: AbortSignal.timeout(12000),
       headers: { Authorization: "Bearer " + token } });
     if (!resposta.ok) throw new Error("Bloqueios mensais indisponíveis");
     const json = await resposta.json();
@@ -59,8 +62,10 @@ async function consultarBloqueiosMes(user, periodo) {
       }
       return [data, intervalos.filter((p) => p.tipo === "bloqueio")];
     });
-  });
-  return Object.fromEntries((await Promise.all(consultas)).flat());
+  }, 2);
+  const primeiraFalha = consultas.find((r) => r.status === "rejected");
+  if (primeiraFalha) throw primeiraFalha.reason;
+  return Object.fromEntries(consultas.flatMap((r) => r.value));
 }
 function minutosEmHorasTexto(minutos) {
   const h = Math.floor(minutos / 60), m = minutos % 60;

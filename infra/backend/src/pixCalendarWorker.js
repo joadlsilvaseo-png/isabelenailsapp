@@ -1,5 +1,24 @@
 export const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzOxH8NT960XH0HSmuq5MPDzXkijMVVymGAWD_8_eFcNzfTKfadnnoy-plj_GCtPCnFcw/exec";
 
+/**
+ * Classificação segura: sem imprimir mensagem original, URLs, payload ou token.
+ * As tentativas e a fila durável permanecem inalteradas.
+ */
+export function classificarFalhaPixCalendar(erro) {
+  const codigo = String(erro?.codigo ?? erro?.code ?? "").trim();
+  if (/^[A-Z][A-Z0-9_]{2,69}$/.test(codigo)) return codigo;
+  if (["AbortError", "TimeoutError"].includes(erro?.name) ||
+      /timeout|timed out|abort/i.test(String(erro?.message ?? ""))) return "CALENDAR_TIMEOUT";
+  const mensagem = String(erro?.message ?? "");
+  const http = /^Apps Script respondeu HTTP ([1-5][0-9]{2})$/.exec(mensagem);
+  if (http) return "GAS_HTTP_" + http[1];
+  if (mensagem === "Apps Script nao retornou confirmacao") return "GAS_SEM_CONFIRMACAO";
+  if (mensagem === "Apps Script nao confirmou sucesso") return "GAS_RESPOSTA_INVALIDA";
+  if (mensagem === "Apps Script informou falha na sincronizacao") return "GAS_RESPONDEU_FALHA";
+  if (mensagem === "Data do evento Calendar invalida") return "CALENDAR_DATA_INVALIDA";
+  return "CALENDAR_FALHA_SEM_CODIGO";
+}
+
 function obterDataIso(evento) {
   // Na fila real, o SELECT entrega um alias formatado pelo PostgreSQL.
   const data = evento.data_servico_iso ?? evento.data_servico;
@@ -162,7 +181,7 @@ async function obterEventoPendente(pool) {
   }
 }
 
-export async function processarProximaSincronizacaoCalendar(pool, enviar = enviarEventoCalendar) {
+export async function processarProximaSincronizacaoCalendar(pool, enviar = enviarEventoCalendar, diagnosticar = null) {
   const evento = await obterEventoPendente(pool);
   if (!evento) return { processado: false };
   try {
@@ -183,6 +202,10 @@ export async function processarProximaSincronizacaoCalendar(pool, enviar = envia
           ultimo_erro = $3, atualizado_em = NOW()
       WHERE id = $1 AND status = 'enviando'
     `, [evento.id, atrasoSegundos, String(erro?.message || "Falha de sincronizacao").slice(0, 300)]);
+    if (typeof diagnosticar === "function") {
+      diagnosticar({ filaId: Number(evento.id), tentativa: Number(evento.tentativas),
+        codigo: classificarFalhaPixCalendar(erro), proximaTentativaSegundos: atrasoSegundos });
+    }
     return { processado: true, enviado: false, eventId: evento.event_id };
   }
 }
@@ -259,7 +282,7 @@ async function obterCancelamentoCalendarPendente(pool) {
   }
 }
 
-export async function processarProximoCancelamentoCalendar(pool, enviar = enviarCancelamentoCalendar) {
+export async function processarProximoCancelamentoCalendar(pool, enviar = enviarCancelamentoCalendar, diagnosticar = null) {
   const evento = await obterCancelamentoCalendarPendente(pool);
   if (!evento) return { processado: false };
   try {
@@ -281,6 +304,10 @@ export async function processarProximoCancelamentoCalendar(pool, enviar = enviar
           calendar_ultimo_erro = $3, atualizado_em = NOW()
       WHERE agendamento_id = $1 AND calendar_estado = 'enviando'
     `, [evento.agendamento_id, atraso, String(erro?.message || "Falha ao cancelar evento").slice(0, 300)]);
+    if (typeof diagnosticar === "function") {
+      diagnosticar({ tentativa: Number(evento.calendar_tentativas),
+        codigo: classificarFalhaPixCalendar(erro), proximaTentativaSegundos: atraso });
+    }
     return { processado: true, enviado: false, eventId: evento.calendar_event_id };
   }
 }
@@ -289,19 +316,27 @@ export function iniciarWorkerPixCalendar(pool, dependencies = {}) {
   // Injeção é feita apenas pelo backend, nunca pelo request do cliente.
   const enviarCriacao = dependencies.enviarCriacao || enviarEventoCalendar;
   const enviarCancelamento = dependencies.enviarCancelamento || enviarCancelamentoCalendar;
+  const transporteCriacao = dependencies.enviarCriacao ? "oauth-direto" : "apps-script";
+  const transporteCancelamento = dependencies.enviarCancelamento ? "oauth-direto" : "apps-script";
+  const logTecnico = (fase, transporte) => (evento) => {
+    // Sem IDs de cliente, evento Google ou textos brutos de exceção.
+    const fila = Number.isSafeInteger(evento.filaId) ? " fila=" + evento.filaId : "";
+    const tentativa = Number.isSafeInteger(evento.tentativa) ? evento.tentativa : 0;
+    console.warn("[PIX Calendar] falha fase=" + fase + " transporte=" + transporte +
+      fila + " tentativa=" + tentativa + " codigo=" + evento.codigo +
+      " nova_tentativa_s=" + evento.proximaTentativaSegundos);
+  };
   let ocupado = false;
   const executar = async () => {
     if (ocupado) return;
     ocupado = true;
     try {
-      const resultado = await processarProximaSincronizacaoCalendar(pool, enviarCriacao);
-      if (resultado.processado && !resultado.enviado) {
-        console.warn("[PIX Calendar] Sincronizacao falhou; nova tentativa agendada.");
-      }
-      const cancelamento = await processarProximoCancelamentoCalendar(pool, enviarCancelamento);
-      if (cancelamento.processado && !cancelamento.enviado) {
-        console.warn("[PIX Calendar] Cancelamento falhou; nova tentativa agendada.");
-      }
+      await processarProximaSincronizacaoCalendar(
+        pool, enviarCriacao, logTecnico("criacao", transporteCriacao),
+      );
+      await processarProximoCancelamentoCalendar(
+        pool, enviarCancelamento, logTecnico("cancelamento", transporteCancelamento),
+      );
     } catch (erro) {
       console.error("[PIX Calendar] Worker indisponivel:", erro.message);
     } finally {

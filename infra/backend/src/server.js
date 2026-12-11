@@ -32,7 +32,15 @@ import { criarPonteCalendarDireto } from "./googleCalendarDirectBridge.js";
 
 const { Pool } = pg;
 
-const pool = new Pool();
+// Espera por conexao finita: evita requisicoes pendentes indefinidamente.
+const pool = new Pool({ connectionTimeoutMillis: 10000 });
+// O pg emite erros de conexoes ociosas; sem listener, o Node pode encerrar.
+// Registrar somente codigo seguro; nao incluir credenciais nem SQL nos logs.
+pool.on("error", (erro) => {
+  const codigo = String(erro?.code ?? "ERRO_SEM_CODIGO");
+  console.error("[PostgreSQL] Erro em conexao ociosa:",
+    /^[A-Z0-9_]{2,50}$/.test(codigo) ? codigo : "ERRO_SEM_CODIGO");
+});
 // Sem flags de cutover, o roteador nao acessa Google nem cria jobs.
 const ponteCalendar = criarPonteCalendarDireto(pool);
 const transportePixCalendar = {
