@@ -455,7 +455,7 @@ export async function reagendarComBloqueio({ pool, db, uid, dados, dependencies 
         "WHERE agendamento_id=$1 AND calendar_id=$2 AND situacao='ativo' " +
         "AND (origem='vps' OR " +
         "(origem='legado_validado' AND metodo_verificacao='revisao_manual_confirmada')) " +
-        "FOR SHARE",
+        "FOR UPDATE",
         [agendamentoId, dependencies.calendarId || process.env.GOOGLE_CALENDAR_ID],
       );
       if (vinculo.rowCount !== 1) {
@@ -583,28 +583,31 @@ export async function reagendarComBloqueio({ pool, db, uid, dados, dependencies 
       documentoAlterado = true;
     });
 
+    const mesmaOperacao = dadosAtuais.reagendamentoOperacao === operacaoId;
+    const payloadCalendar = dependencies.enviarCalendarSemPix && (documentoAlterado || mesmaOperacao)
+      ? {
+          agendamentoId, operationId: operacaoId,
+          nomeCliente: String((documentoAnterior || dadosAtuais).nomeCliente || ""),
+          servico: String(servico.nome || "Serviço").slice(0,120),
+          data, horario, duracao,
+          origemData: documentoAlterado
+            ? dataAnterior : dadosAtuais.reagendamentoOrigemData,
+          origemHorario: documentoAlterado
+            ? String((documentoAnterior || dadosAtuais).horario || "").slice(0,5)
+            : dadosAtuais.reagendamentoOrigemHorario,
+        }
+      : null;
+    // A intencao usa a MESMA transacao da reserva: se o processo morrer
+    // apos o COMMIT, o worker consegue retomar sem depender do PWA.
+    if (payloadCalendar && dependencies.prepararCalendarSemPix) {
+      await dependencies.prepararCalendarSemPix(payloadCalendar, conexao);
+    }
     await conexao.query("COMMIT");
-    // A sincronizacao direta e feita APOS o COMMIT. Em erro remoto,
-    // nao apagar nem reverter a reserva confirmada localmente.
-    // A operacao e idempotente pela chave persistente no Firestore.
     let sincronizacaoCalendar = null;
     if (dependencies.enviarCalendarSemPix) {
-      // Repetir o mesmo UUID depois de timeout reconsulta a operacao do
-      // Google, mesmo quando o Firestore ja esta no novo horario.
-      const mesmaOperacao = dadosAtuais.reagendamentoOperacao === operacaoId;
-      if (documentoAlterado || mesmaOperacao) {
+      if (payloadCalendar) {
         try {
-          await dependencies.enviarCalendarSemPix({
-            agendamentoId, operationId: operacaoId,
-            nomeCliente: String(dadosAtuais.nomeCliente || ""),
-            servico: String(servico.nome || "Serviço"),
-            data, horario, duracao,
-            origemData: documentoAlterado
-              ? dataAnterior : dadosAtuais.reagendamentoOrigemData,
-            origemHorario: documentoAlterado
-              ? String(dadosAtuais.horario || "").slice(0,5)
-              : dadosAtuais.reagendamentoOrigemHorario,
-          });
+          await dependencies.enviarCalendarSemPix(payloadCalendar);
           sincronizacaoCalendar = "confirmada";
         } catch (e) {
           console.warn("[Calendar Direto] Reagendamento registrado, sincronizacao pendente:", e.codigo || "SEM_CONFIRMACAO");
