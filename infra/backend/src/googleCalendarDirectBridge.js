@@ -344,3 +344,93 @@ export function criarPonteCalendarDireto(pool,{
     },
   };
 }
+
+
+// Reusa a fila de intencoes para reagendamento isento, sem nova tabela.
+// Nunca reconstrui um pedido a partir de dados antigos ou de outro UUID.
+export function payloadIsentoPendente(op, atual) {
+  const prefixo="imn-reagendar-isento-";
+  const uuid=String(op.chave_idempotencia||"").slice(prefixo.length);
+  if(!String(op.chave_idempotencia||"").startsWith(prefixo)
+      || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(uuid)
+      || !atual || atual.reagendamentoOperacao!==uuid || atual.status!=="reagendado"
+      || atual.data!==op.data_iso || String(atual.horario||"").slice(0,5)!==op.hora_iso
+      || Number(atual.duracaoSnapshot??atual.duracao)!==Number(op.duracao)
+      || atual.alteracaoServicoOperacaoPendente
+      || atual.pixCobrancaId || atual.pixPagamentoId) return null;
+  return {agendamentoId:op.agendamento_id,operationId:uuid,
+    nomeCliente:String(atual.nomeCliente||""),servico:String(atual.servico||""),
+    data:atual.data,horario:op.hora_iso,duracao:Number(op.duracao),
+    origemData:atual.reagendamentoOrigemData,origemHorario:atual.reagendamentoOrigemHorario};
+}
+
+async function lerAgendamentoIsento(id) {
+  const { getApps, initializeApp, applicationDefault }=await import("firebase-admin/app");
+  const { getFirestore }=await import("firebase-admin/firestore");
+  if(!getApps().length) initializeApp({credential:applicationDefault(),projectId:"isabele-nails-app"});
+  const doc=await getFirestore().collection("agendamentos").doc(id).get();
+  return doc.exists?doc.data():null;
+}
+
+export async function processarReagendamentoIsentoCalendar(pool, ponte, {ler=lerAgendamentoIsento}={}) {
+  const consulta=await pool.query(`
+    SELECT g.operation_id,g.agendamento_id,g.chave_idempotencia,
+           g.criado_em < NOW()-INTERVAL '40 minutes' AS expirado,
+           TO_CHAR(r.data_servico,'YYYY-MM-DD') AS data_iso,
+           LPAD((r.inicio_minuto/60)::text,2,'0')||':'||
+             LPAD((r.inicio_minuto%60)::text,2,'0') AS hora_iso,
+           r.fim_minuto-r.inicio_minuto AS duracao
+    FROM public.google_calendar_sync_operations g
+    LEFT JOIN public.pix_reservas r ON r.agendamento_id=g.agendamento_id
+      AND r.estado='confirmada' AND r.cobranca_id IS NULL
+    WHERE g.tipo='reagendar' AND g.chave_idempotencia LIKE 'imn-reagendar-isento-%'
+      AND g.proxima_tentativa_em<=NOW()
+      AND (g.estado IN ('pendente','aguardando_confirmacao')
+        OR (g.estado='processando' AND g.bloqueado_ate<=NOW()))
+      AND NOT EXISTS (SELECT 1 FROM public.agendamento_cancelamentos c
+        WHERE c.agendamento_id=g.agendamento_id AND c.estado IN ('solicitada','concluida'))
+    ORDER BY g.proxima_tentativa_em,g.criado_em LIMIT 1
+  `);
+  const op=consulta.rows[0];
+  if(!op)return {processado:false};
+  let codigo=null;
+  let revisar=op.expirado;
+  try {
+    if(revisar) falhar("CALENDAR_REVISAO_NECESSARIA");
+    const payload=payloadIsentoPendente(op,await ler(op.agendamento_id));
+    if(!payload){revisar=true;falhar("CALENDAR_RESERVA_DIVERGENTE");}
+    await ponte.reagendarIsento(payload);
+    return {processado:true,confirmado:true};
+  }catch(e){
+    codigo=codigoSeguro(e);
+    if(["CALENDAR_RESERVA_DIVERGENTE","CHAVE_IDEMPOTENCIA_DIVERGENTE",
+        "VINCULO_NAO_VALIDADO"].includes(codigo))revisar=true;
+    await pool.query(`
+      UPDATE public.google_calendar_sync_operations
+      SET proxima_tentativa_em=CASE WHEN $2 THEN 'infinity'::timestamptz
+        ELSE NOW()+INTERVAL '5 minutes' END,
+        ultimo_codigo_erro=CASE WHEN $2 THEN 'CALENDAR_REVISAO_NECESSARIA' ELSE $3 END,
+        atualizado_em=NOW()
+      WHERE operation_id=$1 AND estado IN ('pendente','aguardando_confirmacao')
+    `,[op.operation_id,revisar,codigo]);
+    return {processado:true,confirmado:false,revisar,codigo};
+  }
+}
+
+export function iniciarWorkerReagendamentoIsentoCalendar(pool,ponte) {
+  if(!ponte.habilitado("reagendar_isento"))return;
+  let ocupado=false;
+  async function executar(){
+    if(ocupado)return;
+    ocupado=true;
+    try{
+      const r=await processarReagendamentoIsentoCalendar(pool,ponte);
+      if(r.codigo)console.warn("[Calendar Isento] codigo="+r.codigo+" revisao="+r.revisar);
+    }catch(e){console.error("[Calendar Isento] codigo="+codigoSeguro(e));}
+    finally{ocupado=false;}
+  }
+  const timer=setInterval(executar,30000);
+  timer.unref?.();
+  void executar();
+  return ()=>clearInterval(timer);
+}
