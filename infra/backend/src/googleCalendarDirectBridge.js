@@ -151,7 +151,7 @@ export function criarPonteCalendarDireto(pool,{
       ? adaptador().consultarEventoLegado({eventId:id})
       : adaptador().consultarEvento({eventId:id});
   }
-  async function enviar({fluxo,tipo,agendamentoId,chave,nomeCliente,servico,inicio,fim,inicioAnterior=null,rowCriacao=null}){
+  async function enviar({fluxo,tipo,agendamentoId,chave,nomeCliente,servico,inicio,fim,inicioAnterior=null,rowCriacao=null,anterior=null}){
     if(!habilitado(fluxo))falhar("FLUXO_DESATIVADO");
     const id=validarAg(agendamentoId);
     if(typeof chave!=="string"||!/^[A-Za-z0-9_-]{16,160}$/.test(chave)){
@@ -209,7 +209,9 @@ export function criarPonteCalendarDireto(pool,{
         && Date.parse(evento.start?.dateTime)===Date.parse(inicioAnterior)
         && Date.parse(evento.end?.dateTime)-Date.parse(evento.start?.dateTime)
           ===Date.parse(fim)-Date.parse(inicio);
-      if(!novaCriacao && !cancelarNovamente && !reagendarNovamente)
+      const alterarNovamente=tipo==="alterar_servico" && link?.origem==="vps" && dono
+        && !!evento.etag && anterior && corresponde(evento,"alterar_servico",anterior,"vps");
+      if(!novaCriacao && !cancelarNovamente && !reagendarNovamente && !alterarNovamente)
         falhar("OPERACAO_PENDENTE_REVISAO");
       // Reclama a MESMA intencao de forma atomica. O fencing token antigo
       // nao pode mais confirmar; o contador impede novas gravacoes ilimitadas.
@@ -221,7 +223,6 @@ export function criarPonteCalendarDireto(pool,{
         "AND tentativas<$3 RETURNING operation_id",[operationId,leaseToken,MAX_ESCRITAS]);
       if(!claimed.rows.length)falhar("OPERACAO_PENDENTE_REVISAO");
       try {
-        if(novaCriacao && !await validarCriacao(rowCriacao))falhar("CALENDAR_RESERVA_DIVERGENTE");
         // Reconsulta imediatamente antes de gravar: se ja apareceu, apenas
         // confirma; se outro operador mudou o evento, nao sobrescreve.
         const recente=await getRemoto(link,eventId);
@@ -232,6 +233,7 @@ export function criarPonteCalendarDireto(pool,{
         }
         if(novaCriacao ? recente!==null : (!evento.etag || recente?.etag!==evento.etag))
           falhar("OPERACAO_PENDENTE_REVISAO");
+        if(novaCriacao && !await validarCriacao(rowCriacao))falhar("CALENDAR_RESERVA_DIVERGENTE");
         if(novaCriacao) await adaptador().criarEvento(dados);
         else if(cancelarNovamente) await adaptador().excluirEvento({eventId,agendamentoId:id,etagEsperado:evento.etag});
         else await adaptador().atualizarEvento({...dados,eventId,etagEsperado:evento.etag});
@@ -316,10 +318,15 @@ export function criarPonteCalendarDireto(pool,{
       const hora=String(Math.floor(Number(row.inicio_minuto)/60)).padStart(2,"0")+":"+
         String(Number(row.inicio_minuto)%60).padStart(2,"0");
       const p=periodo(row.data_servico,hora,row.duracao_nova);
+      const anterior=typeof row.servico_anterior_nome==="string" && row.servico_anterior_nome.trim()
+        && Number.isSafeInteger(Number(row.duracao_anterior)) && Number(row.duracao_anterior)>0
+        ? {agendamentoId:legacy.slice(4),nomeCliente:row.nome_cliente,
+           servico:row.servico_anterior_nome,...periodo(row.data_servico,hora,row.duracao_anterior)}
+        : null;
       return enviar({fluxo:"alterar_servico",tipo:"alterar_servico",
         agendamentoId:legacy.slice(4),
         chave:"imn-servico-"+String(row.operation_id||""),
-        nomeCliente:row.nome_cliente,servico:row.novo_servico_nome,...p,inicioAnterior:p.inicio});
+        nomeCliente:row.nome_cliente,servico:row.novo_servico_nome,...p,inicioAnterior:p.inicio,anterior});
     },
   };
 }
