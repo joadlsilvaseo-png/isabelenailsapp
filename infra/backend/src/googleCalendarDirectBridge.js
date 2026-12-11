@@ -133,8 +133,8 @@ export function criarPonteCalendarDireto(pool,{
     return true;
   }
   const adaptador=()=>client ||= adapterFactory();
-  async function buscarLink(id){
-    const q=await pool.query(
+  async function buscarLink(id, conexao=pool){
+    const q=await conexao.query(
       "SELECT agendamento_id,google_event_id,origem,metodo_verificacao,situacao,calendar_id "+
       "FROM public.google_calendar_event_links WHERE agendamento_id=$1",[id]);
     const l=q.rows?.[0];
@@ -278,8 +278,27 @@ export function criarPonteCalendarDireto(pool,{
       throw e;
     }
   }
+  function dadosReagendamentoIsento({agendamentoId,operationId,nomeCliente,servico,data,horario,duracao,origemData,origemHorario}) {
+    const id=validarAg(agendamentoId);
+    const p=periodo(data,horario,duracao);
+    const inicioAnterior=periodo(origemData,origemHorario,1).inicio;
+    return {fluxo:"reagendar_isento",tipo:"reagendar",agendamentoId:id,
+      chave:"imn-reagendar-isento-"+String(operationId||""),
+      nomeCliente,servico,...p,inicioAnterior};
+  }
   return {
     habilitado,
+    async prepararReagendamentoIsento(payload, conexao) {
+      if(!habilitado("reagendar_isento"))falhar("FLUXO_DESATIVADO");
+      const d=dadosReagendamentoIsento(payload);
+      const link=await buscarLink(d.agendamentoId,conexao);
+      return registrarIntencaoCalendar(pool,{
+        chaveIdempotencia:d.chave,agendamentoId:d.agendamentoId,calendarId,
+        tipo:d.tipo,googleEventId:link.google_event_id,
+        pedido:{nomeCliente:d.nomeCliente,servico:d.servico,inicio:d.inicio,
+          fim:d.fim,inicioAnterior:d.inicioAnterior},
+      },{env,conexaoExistente:conexao});
+    },
     criarPix(row) {
       const id=validarAg(row.agendamento_id);
       const p=periodo(row.data_servico_iso,row.horario,row.duracao_minutos);
@@ -304,13 +323,8 @@ export function criarPonteCalendarDireto(pool,{
         chave:"imn-reagendar-"+String(payload.operationId||""),
         nomeCliente:payload.nomeCliente,servico:payload.servico,...p,inicioAnterior});
     },
-    reagendarIsento({agendamentoId,operationId,nomeCliente,servico,data,horario,duracao,origemData,origemHorario}) {
-      const id=validarAg(agendamentoId);
-      const p=periodo(data,horario,duracao);
-      const inicioAnterior=periodo(origemData,origemHorario,1).inicio;
-      return enviar({fluxo:"reagendar_isento",tipo:"reagendar",
-        agendamentoId:id,chave:"imn-reagendar-isento-"+String(operationId||""),
-        nomeCliente,servico,...p,inicioAnterior});
+    reagendarIsento(payload) {
+      return enviar(dadosReagendamentoIsento(payload));
     },
     alterarServico(row) {
       const legacy=String(row.calendar_event_id||"");
