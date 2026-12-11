@@ -1,6 +1,7 @@
 import { executarAcaoAgendamento, alterarServicoAgendamentoApi, consultarAlteracaoServicoApi, consultarLiberacaoAlterarServicoApi } from "./agendamentosApi.js";
 import { auth, db } from "./firebase-config.js";
 import { webhookUrl } from "./config.js";
+import { ultimoReagendamentoVisual, statusVisualReagendamento } from "./adminReagendamentoVisual.mjs?v=1";
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
@@ -921,9 +922,10 @@ function criarCardAgendamento(agendamento) {
 
   const status = normalizarStatus(agendamento.status);
 
-  const classeStatus = obterClasseStatus(status);
+  const marcaReagendamento = statusVisualReagendamento(agendamento);
+  const classeStatus = marcaReagendamento?.classe || obterClasseStatus(status);
 
-  const rotuloStatus = obterRotuloStatus(status);
+  const rotuloStatus = marcaReagendamento?.rotulo || obterRotuloStatus(status);
 
   const contato = telefoneCliente || emailCliente || "Contato não informado";
 
@@ -1235,6 +1237,9 @@ function abrirModal(id) {
   const status = normalizarStatus(agendamento.status);
 
   const observacao = obterObservacao(agendamento);
+  const historico = ultimoReagendamentoVisual(agendamento);
+  const marcaReagendamento = statusVisualReagendamento(agendamento);
+  const rotuloVisivel = marcaReagendamento?.rotulo || obterRotuloStatus(status);
   const possuiPix = Boolean(
     agendamento.pixCobrancaId || agendamento.pixPagamentoId,
   );
@@ -1277,7 +1282,7 @@ function abrirModal(id) {
         <span>Status</span>
 
         <strong>
-          ${escaparHTML(obterRotuloStatus(status))}
+          ${escaparHTML(rotuloVisivel)}
         </strong>
       </div>
 
@@ -1332,6 +1337,34 @@ function abrirModal(id) {
         ${escaparHTML(observacao)}
       </p>
     </div>
+
+    ${historico ? `
+      <section class="admin-modal-reagendamento" aria-label="Último reagendamento registrado">
+        <div class="admin-modal-reagendamento-titulo">
+          <strong>Último reagendamento</strong>
+          <span class="admin-modal-reagendamento-badge">Reagendado no aplicativo</span>
+        </div>
+        <dl class="admin-modal-reagendamento-dados">
+          <div>
+            <dt>Horário anterior</dt>
+            <dd>${escaparHTML(historico.origem || "Não disponível neste registro")}</dd>
+          </div>
+          <div>
+            <dt>Horário atual</dt>
+            <dd>${escaparHTML(historico.destino)}</dd>
+          </div>
+          ${historico.registradoEm ? `<div>
+            <dt>Alterado em</dt>
+            <dd>${escaparHTML(historico.registradoEm)}</dd>
+          </div>` : ""}
+        </dl>
+        <p class="admin-modal-reagendamento-nota">
+          ${historico.registroParcial
+            ? "O histórico completo de horários anteriores não está disponível nesta ficha."
+            : "Esta ficha apresenta somente o último reagendamento registrado."}
+          O status do aplicativo não confirma a atualização do Google Agenda.
+        </p>
+      </section>` : ""}
   `;
 
   renderizarAcoesModal(agendamento);
