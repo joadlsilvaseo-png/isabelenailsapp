@@ -422,3 +422,44 @@ test("PG17 criacao ausente: reserva divergente e limite impedem escrita adiciona
     assert.equal(posts,1);
   }finally{await pool.end();}
 });
+
+
+test("PG17 isento: intencao atomica com reserva, retomavel apos commit",async()=>{
+  const pool=new Pool({max:3});
+  const id="isento-retomavel-ci", eventId=gerarIdEventoGoogle(id);
+  const payload={agendamentoId:id,operationId:"12345678-1234-4234-8234-123456789012",
+    nomeCliente:"Cliente CI",servico:"Gel",data:"2099-12-24",horario:"10:00",
+    duracao:60,origemData:"2099-12-23",origemHorario:"09:00"};
+  try{
+    await pool.query("INSERT INTO public.google_calendar_event_links "+
+      "(agendamento_id,calendar_id,google_event_id,origem,metodo_verificacao,verificado_em,verificado_por) "+
+      "VALUES ($1,$2,$3,'vps','google_api',NOW(),'testes-ci')",[id,CAL,eventId]);
+    let patches=0;
+    let evento={id:eventId,status:"confirmed",etag:"v1",summary:"Gel - Cliente CI",
+      start:{dateTime:"2099-12-23T09:00:00-03:00"},end:{dateTime:"2099-12-23T10:00:00-03:00"},
+      extendedProperties:{private:{isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id}}};
+    const fake={consultarEvento:async()=>evento,atualizarEvento:async d=>{
+      patches++;
+      if(patches===1)throw Error("timeout antes da escrita");
+      assert.equal(d.etagEsperado,"v1");
+      evento={...evento,etag:"v2",start:{dateTime:d.inicio},end:{dateTime:d.fim}};
+    }};
+    const ponte=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+    const con=await pool.connect();
+    try{
+      await con.query("BEGIN");
+      await ponte.prepararReagendamentoIsento(payload,con);
+      assert.equal(patches,0);
+      await con.query("ROLLBACK");
+      await con.query("BEGIN");
+      await ponte.prepararReagendamentoIsento(payload,con);
+      await con.query("COMMIT");
+    }finally{await con.query("ROLLBACK").catch(()=>{});con.release();}
+    assert.equal((await pool.query("SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id])).rows[0].estado,"pendente");
+    await assert.rejects(ponte.reagendarIsento(payload),/timeout/);
+    assert.equal((await ponte.reagendarIsento(payload)).recuperado,true);
+    assert.equal(patches,2);
+    assert.equal((await ponte.reagendarIsento(payload)).jaConcluida,true);
+    assert.equal(patches,2);
+  }finally{await pool.end();}
+});
