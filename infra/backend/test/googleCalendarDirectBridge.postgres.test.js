@@ -256,3 +256,111 @@ test("PG17 DELETE legado: tombstone cancelled confirma exclusao sem outra chamad
     )).rows[0].situacao,"cancelado");
   }finally{await pool.end();}
 });
+
+
+test("PG17 recupera criacao com espacos normalizados apenas via GET, sem segunda escrita",async()=>{
+  const pool=new Pool({max:3});
+  const id="nova-bridge-espacos-1",eventId=gerarIdEventoGoogle(id);
+  try {
+    await pool.query(
+      "INSERT INTO public.google_calendar_creation_authorizations "+
+      "(agendamento_id,calendar_id,autorizacao,evidencia_sha256,autorizado_por) "+
+      "VALUES ($1,$2,'nova_reserva_verificada',$3,'testes-ci')",
+      [id,CAL,"b".repeat(64)],
+    );
+    const pedido={
+      agendamento_id:id,data_servico_iso:"2026-12-23",horario:"13:15:00",
+      duracao_minutos:90,nome_cliente:"  Cliente   Ficticia  ",
+      servico:"  Alongamento   de Gel  ",
+    };
+    let evento=null,posts=0,gets=0;
+    const fake={
+      criarEvento:async(dados)=>{
+        posts++;
+        evento={
+          id:eventId,status:"confirmed",
+          summary:"Alongamento de Gel - Cliente Ficticia",
+          start:{dateTime:dados.inicio},end:{dateTime:dados.fim},
+          extendedProperties:{private:{
+            isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id,
+          }},
+        };
+        throw new Error("timeout ficticio apos criar evento no Google");
+      },
+      consultarEvento:async()=>{gets++;return evento;},
+    };
+    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+    await assert.rejects(bridge.criarPix(pedido),/timeout ficticio/);
+    assert.equal(posts,1);
+    const antes=await pool.query(
+      "SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id],
+    );
+    assert.equal(antes.rows[0].estado,"aguardando_confirmacao");
+    const resposta=await bridge.criarPix(pedido);
+    assert.equal(resposta.recuperado,true);
+    assert.equal(posts,1,"a recuperação jamais chama POST novamente");
+    assert.ok(gets>=2);
+    const operacao=await pool.query(
+      "SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id],
+    );
+    assert.equal(operacao.rows[0].estado,"concluida");
+    const link=await pool.query(
+      "SELECT origem, google_event_id FROM public.google_calendar_event_links WHERE agendamento_id=$1",[id],
+    );
+    assert.deepEqual(link.rows[0],{origem:"vps",google_event_id:eventId});
+    assert.equal((await bridge.criarPix(pedido)).jaConcluida,true);
+    assert.equal(posts,1);
+  }finally{await pool.end();}
+});
+
+test("PG17 nao aceita titulo diferente, horario diferente ou marcador falso na recuperacao",async()=>{
+  const pool=new Pool({max:3});
+  const id="nova-bridge-espacos-negativo-1",eventId=gerarIdEventoGoogle(id);
+  try {
+    await pool.query(
+      "INSERT INTO public.google_calendar_creation_authorizations "+
+      "(agendamento_id,calendar_id,autorizacao,evidencia_sha256,autorizado_por) "+
+      "VALUES ($1,$2,'nova_reserva_verificada',$3,'testes-ci')",
+      [id,CAL,"c".repeat(64)],
+    );
+    const pedido={
+      agendamento_id:id,data_servico_iso:"2026-12-23",horario:"15:15:00",
+      duracao_minutos:60,nome_cliente:" Cliente   Teste ",
+      servico:" Manicure  em Gel ",
+    };
+    let evento=null,posts=0;
+    const fake={
+      criarEvento:async(dados)=>{
+        posts++;
+        evento={id:eventId,status:"confirmed",
+          summary:"Outro servico - Cliente Teste",
+          start:{dateTime:dados.inicio},end:{dateTime:dados.fim},
+          extendedProperties:{private:{
+            isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id,
+          }},
+        };
+        throw new Error("timeout simulado");
+      },
+      consultarEvento:async()=>evento,
+    };
+    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+    await assert.rejects(bridge.criarPix(pedido),/timeout simulado/);
+    await assert.rejects(bridge.criarPix(pedido),{codigo:"OPERACAO_PENDENTE_REVISAO"});
+
+    evento={...evento,summary:"Manicure em Gel - Cliente Teste",
+      start:{dateTime:"2026-12-23T16:15:00-03:00"}};
+    await assert.rejects(bridge.criarPix(pedido),{codigo:"OPERACAO_PENDENTE_REVISAO"});
+
+    evento={...evento,start:{dateTime:"2026-12-23T15:15:00-03:00"},
+      extendedProperties:{private:{isabeleOrigem:"isabele-vps",
+        isabeleAgendamentoId:"outra-cliente"}}};
+    await assert.rejects(bridge.criarPix(pedido),{codigo:"OPERACAO_PENDENTE_REVISAO"});
+    assert.equal(posts,1,"dados divergentes nunca disparam segunda criacao");
+    assert.equal((await pool.query(
+      "SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id],
+    )).rows[0].estado,"aguardando_confirmacao");
+    assert.equal((await pool.query(
+      "SELECT COUNT(*)::int AS total FROM public.google_calendar_event_links WHERE agendamento_id=$1",[id],
+    )).rows[0].total,0);
+  }finally{await pool.end();}
+});
