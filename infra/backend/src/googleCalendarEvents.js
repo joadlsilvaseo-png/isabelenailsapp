@@ -362,7 +362,7 @@ export function criarAdaptadorGoogleCalendar({
       return { eventId, criado: true, etag: criado.etag || null };
     },
 
-    async atualizarEvento({ agendamentoId, eventId, nomeCliente, servico, inicio, fim }) {
+    async atualizarEvento({ agendamentoId, eventId, nomeCliente, servico, inicio, fim, etagEsperado }) {
       escrever();
       const idAgendamento = exigirIdAgendamento(agendamentoId);
       const id = exigirIdEvento(eventId);
@@ -375,6 +375,7 @@ export function criarAdaptadorGoogleCalendar({
       if (typeof atual.etag !== "string" || !atual.etag) {
         throw erro("ETAG_GOOGLE_AUSENTE", "Versao do evento nao confirmada.");
       }
+      if (etagEsperado && atual.etag !== etagEsperado) throw erro("GOOGLE_CALENDAR_CONFLITO_VERSAO", "Evento alterado durante recuperacao.");
       const { extendedProperties: _somenteNaCriacao, ...mudancas } =
         montarDados({ agendamentoId, nomeCliente, servico, inicio, fim });
       const retorno = await requisitar(
@@ -383,7 +384,7 @@ export function criarAdaptadorGoogleCalendar({
       return { eventId: id, atualizado: true, etag: validarRetorno(retorno.body, id, idAgendamento).etag || null };
     },
 
-    async excluirEvento({ agendamentoId, eventId }) {
+    async excluirEvento({ agendamentoId, eventId, etagEsperado }) {
       escrever();
       const idAgendamento = exigirIdAgendamento(agendamentoId);
       const id = exigirIdEvento(eventId);
@@ -396,6 +397,7 @@ export function criarAdaptadorGoogleCalendar({
       if (typeof atual.etag !== "string" || !atual.etag) {
         throw erro("ETAG_GOOGLE_AUSENTE", "Versao do evento nao confirmada.");
       }
+      if (etagEsperado && atual.etag !== etagEsperado) throw erro("GOOGLE_CALENDAR_CONFLITO_VERSAO", "Evento alterado durante recuperacao.");
       const retorno = await requisitar(
         "DELETE", urlBase + "/" + encodeURIComponent(id) + "?sendUpdates=none", null, atual.etag,
       );
