@@ -46,9 +46,21 @@ test("Alterar Serviço só é exibido com liberação explícita da API", () => 
 });
 
 test("cache PWA e JS/CSS foram atualizados", () => {
-  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.3/);
-  assert.match(html, /admin-agendamentos\.css\?v=1\.0\.5/);
+  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.4/);
+  assert.match(html, /admin-agendamentos\.css\?v=1\.0\.6/);
   assert.match(sw, /CACHE_VERSION = "v\d+"/);
   assert.match(sw, /\.\/admin-agendamentos\.js/);
   assert.match(sw, /\.\/admin-agendamentos\.css/);
+});
+
+test("reagendamento: status visual e resumo histórico não modificam Firestore", () => {
+  assert.match(js, /import \{ ultimoReagendamentoVisual, statusVisualReagendamento \}/);
+  assert.match(js, /const historico = ultimoReagendamentoVisual\(agendamento\)/);
+  assert.match(js, /const marcaReagendamento = statusVisualReagendamento\(agendamento\)/);
+  assert.match(js, /Último reagendamento/);
+  assert.match(js, /Horário anterior/);
+  assert.match(js, /Horário atual/);
+  assert.match(js, /status do aplicativo não confirma a atualização do Google Agenda/);
+  assert.match(css, /\.admin-modal-reagendamento/);
+  assert.match(sw, /"\.\/adminReagendamentoVisual\.mjs"/);
 });

@@ -2340,3 +2340,68 @@ body[data-access-state="denied"] #admin-refresh-button {
   .admin-alterar-servico-acoes { flex-direction: column-reverse; }
   .admin-alterar-servico-acoes button { width: 100%; }
 }
+
+
+/* Último reagendamento: informação consultiva, sem mudar estado no Firestore. */
+.admin-modal-reagendamento {
+  margin-top: 13px;
+  padding: 14px;
+  border: 1px solid #e6c8d5;
+  border-radius: 14px;
+  background: #fff6f9;
+  color: var(--admin-dark, #591c31);
+}
+.admin-modal-reagendamento-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-modal-reagendamento-titulo > strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.admin-modal-reagendamento-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: #74304b;
+  background: #f1d9e2;
+  font-weight: 700;
+  font-size: 11px;
+}
+.admin-modal-reagendamento-dados {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0 0;
+}
+.admin-modal-reagendamento-dados > div {
+  padding: 10px;
+  min-width: 0;
+  border: 1px solid #f0dde5;
+  border-radius: 10px;
+  background: #fff;
+}
+.admin-modal-reagendamento-dados dt {
+  color: #795466;
+  font-size: 11px;
+  font-weight: 600;
+}
+.admin-modal-reagendamento-dados dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.admin-modal-reagendamento-nota {
+  color: #785566;
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media(max-width:350px) {
+  .admin-modal-reagendamento-dados { grid-template-columns: minmax(0, 1fr); }
+}
