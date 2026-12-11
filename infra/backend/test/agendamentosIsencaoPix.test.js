@@ -545,3 +545,24 @@ test("cutover: timeout sem PIX recupera com mesmo UUID e horario original",async
   assert.equal(enviados[1].origemHorario,"13:00");
   assert.equal(f.state.documentos.get("agendamentos/original").horario,"14:00");
 });
+
+
+test("cutover: registra intencao isenta na mesma transacao antes de chamar Calendar",async()=>{
+  const f=criarFixture({isenta:false,documentos:{"agendamentos/original":DOC_REAGENDAMENTO}});
+  const ordem=[];
+  f.dependencies.prepararCalendarSemPix=async(payload,conexao)=>{
+    assert.equal(payload.operationId,OPERACAO_CALENDAR);
+    assert.equal(typeof conexao.query,"function");
+    ordem.push("persistida");
+  };
+  f.dependencies.enviarCalendarSemPix=async()=>{
+    assert.ok(f.state.sqlStatements.some(s=>s.trim()==="COMMIT"));
+    ordem.push("enviada");
+    throw Error("timeout simulado");
+  };
+  const resultado=await reagendarComBloqueio({pool:f.pool,db:f.firestore,uid:UID,
+    dados:pedidoCalendar(),dependencies:f.dependencies});
+  assert.deepEqual(ordem,["persistida","enviada"]);
+  assert.equal(resultado.sincronizacaoCalendar,"pendente");
+  assert.equal(resultado.reagendado,true);
+});

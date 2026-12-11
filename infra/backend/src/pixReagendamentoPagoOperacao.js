@@ -456,13 +456,19 @@ export async function processarProximoReagendamentoPixPago(pool, dependencies = 
     return { processado: true, ...result };
   } catch (erro) {
     console.error("[PIX Reagendamento] Pendente de reconciliação:", op.operation_id, erro.message);
+    // Pausa apenas a fase Calendar direta; nunca interrompe finalizacao
+    // financeira/Firestore ou limpeza depois da confirmacao do Google.
+    const revisar = !!dependencies.enviarCalendar && op.estado === "solicitada"
+      && Number(op.tentativas) >= 8;
     await pool.query(`
       UPDATE public.pix_reagendamentos_pagos
       SET bloqueado_ate = NULL,
-          proxima_tentativa_em = NOW() + INTERVAL '60 seconds',
+          proxima_tentativa_em = CASE WHEN $3 THEN 'infinity'::timestamptz
+            ELSE NOW() + INTERVAL '60 seconds' END,
           ultimo_erro = $2, atualizado_em = NOW()
       WHERE operation_id = $1
-    `, [op.operation_id, String(erro?.message || "Erro de sincronização").slice(0, 300)]);
+    `, [op.operation_id, (revisar ? "CALENDAR_REVISAO_NECESSARIA: " : "") +
+      String(erro?.message || "Erro de sincronização").slice(0, 250), revisar]);
     return { processado: true, estado: "pendente", operationId: op.operation_id };
   }
 }

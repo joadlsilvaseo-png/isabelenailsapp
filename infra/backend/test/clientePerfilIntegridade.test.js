@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { montarPerfilClienteAuth, podeRecuperarPerfilCliente } from "../../../clientePerfilIntegridade.js";
+import { principalComServico, servicoCatalogoDaUrl } from "../../../catalogoEntrada.mjs";
 
 const usuario = { uid: "cliente-exemplo", displayName: "Cliente Exemplo", email: "cliente@example.test", photoURL: null };
 
@@ -70,7 +71,7 @@ test("login Google mantém cliente com celular e exige salvar celular antes do a
   assert.match(fluxoSucesso, /else \{\s*await setDoc\(userRef, \{[\s\S]*?telefone,[\s\S]*?role: "cliente"/);
 
   const ultimaGravacao = fluxoSucesso.lastIndexOf("await setDoc(userRef");
-  const redirecionamentoCliente = fluxoSucesso.lastIndexOf('window.location.replace("principal.html")');
+  const redirecionamentoCliente = fluxoSucesso.lastIndexOf("window.location.replace(principalComServico(servicoCatalogoDaUrl(window.location.search)))");
   assert.ok(ultimaGravacao >= 0 && redirecionamentoCliente > ultimaGravacao);
 });
 
@@ -94,5 +95,11 @@ test("cancelar ou falhar a gravacao do perfil Google encerra a sessao sem libera
   assert.match(erroGoogle, /showError\([\s\S]*?Não foi possível concluir o cadastro/);
   assert.match(erroGoogle, /await signOut\(auth\)\.catch/);
   assert.doesNotMatch(erroGoogle, /window\.location\.replace/);
-  assert.match(fallbackSenha, /window\.location\.replace\("principal\.html"\)/);
+  assert.match(fallbackSenha, /window\.location\.replace\(principalComServico\(servicoCatalogoDaUrl\(window\.location\.search\)\)\)/);
+});
+
+test("redirecionamento de cliente continua local e preserva o servico do catalogo", () => {
+  assert.equal(principalComServico(servicoCatalogoDaUrl("")), "principal.html");
+  assert.equal(principalComServico(servicoCatalogoDaUrl("?servico=gel")), "principal.html?servico=gel");
+  assert.equal(principalComServico(servicoCatalogoDaUrl("?servico=https%3A%2F%2Fexample.test")), "principal.html");
 });

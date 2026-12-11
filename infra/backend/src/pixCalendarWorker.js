@@ -181,7 +181,7 @@ async function obterEventoPendente(pool) {
   }
 }
 
-export async function processarProximaSincronizacaoCalendar(pool, enviar = enviarEventoCalendar, diagnosticar = null) {
+export async function processarProximaSincronizacaoCalendar(pool, enviar = enviarEventoCalendar, diagnosticar = null, { limitar = false } = {}) {
   const evento = await obterEventoPendente(pool);
   if (!evento) return { processado: false };
   try {
@@ -194,14 +194,16 @@ export async function processarProximaSincronizacaoCalendar(pool, enviar = envia
     `, [evento.id]);
     return { processado: true, enviado: true, eventId: evento.event_id };
   } catch (erro) {
-    const atrasoSegundos = Math.min(3600, 30 * (2 ** Math.min(evento.tentativas - 1, 7)));
+    const revisar = limitar && Number(evento.tentativas) >= 8;
+    const atrasoSegundos = revisar ? null : Math.min(3600, 30 * (2 ** Math.min(evento.tentativas - 1, 7)));
     await pool.query(`
       UPDATE public.pix_calendar_outbox
       SET status = 'pendente', bloqueado_ate = NULL,
-          proxima_tentativa_em = NOW() + ($2::integer * INTERVAL '1 second'),
+          proxima_tentativa_em = CASE WHEN $2::integer IS NULL THEN 'infinity'::timestamptz
+            ELSE NOW() + ($2::integer * INTERVAL '1 second') END,
           ultimo_erro = $3, atualizado_em = NOW()
       WHERE id = $1 AND status = 'enviando'
-    `, [evento.id, atrasoSegundos, String(erro?.message || "Falha de sincronizacao").slice(0, 300)]);
+    `, [evento.id, atrasoSegundos, revisar ? "CALENDAR_REVISAO_NECESSARIA:" + classificarFalhaPixCalendar(erro) : String(erro?.message || "Falha de sincronizacao").slice(0, 300)]);
     if (typeof diagnosticar === "function") {
       diagnosticar({ filaId: Number(evento.id), tentativa: Number(evento.tentativas),
         codigo: classificarFalhaPixCalendar(erro), proximaTentativaSegundos: atrasoSegundos });
@@ -282,7 +284,7 @@ async function obterCancelamentoCalendarPendente(pool) {
   }
 }
 
-export async function processarProximoCancelamentoCalendar(pool, enviar = enviarCancelamentoCalendar, diagnosticar = null) {
+export async function processarProximoCancelamentoCalendar(pool, enviar = enviarCancelamentoCalendar, diagnosticar = null, { limitar = false } = {}) {
   const evento = await obterCancelamentoCalendarPendente(pool);
   if (!evento) return { processado: false };
   try {
@@ -296,14 +298,16 @@ export async function processarProximoCancelamentoCalendar(pool, enviar = enviar
     `, [evento.agendamento_id]);
     return { processado: true, enviado: true, eventId: evento.calendar_event_id };
   } catch (erro) {
-    const atraso = Math.min(3600, 30 * (2 ** Math.min(evento.calendar_tentativas - 1, 7)));
+    const revisar = limitar && Number(evento.calendar_tentativas) >= 8;
+    const atraso = revisar ? null : Math.min(3600, 30 * (2 ** Math.min(evento.calendar_tentativas - 1, 7)));
     await pool.query(`
       UPDATE public.agendamento_cancelamentos
       SET calendar_estado = 'pendente', calendar_bloqueado_ate = NULL,
-          calendar_proxima_tentativa_em = NOW() + ($2::integer * INTERVAL '1 second'),
+          calendar_proxima_tentativa_em = CASE WHEN $2::integer IS NULL THEN 'infinity'::timestamptz
+            ELSE NOW() + ($2::integer * INTERVAL '1 second') END,
           calendar_ultimo_erro = $3, atualizado_em = NOW()
       WHERE agendamento_id = $1 AND calendar_estado = 'enviando'
-    `, [evento.agendamento_id, atraso, String(erro?.message || "Falha ao cancelar evento").slice(0, 300)]);
+    `, [evento.agendamento_id, atraso, revisar ? "CALENDAR_REVISAO_NECESSARIA:" + classificarFalhaPixCalendar(erro) : String(erro?.message || "Falha ao cancelar evento").slice(0, 300)]);
     if (typeof diagnosticar === "function") {
       diagnosticar({ tentativa: Number(evento.calendar_tentativas),
         codigo: classificarFalhaPixCalendar(erro), proximaTentativaSegundos: atraso });
@@ -324,7 +328,7 @@ export function iniciarWorkerPixCalendar(pool, dependencies = {}) {
     const tentativa = Number.isSafeInteger(evento.tentativa) ? evento.tentativa : 0;
     console.warn("[PIX Calendar] falha fase=" + fase + " transporte=" + transporte +
       fila + " tentativa=" + tentativa + " codigo=" + evento.codigo +
-      " nova_tentativa_s=" + evento.proximaTentativaSegundos);
+      (evento.proximaTentativaSegundos === null ? " revisao_necessaria=true" : " nova_tentativa_s=" + evento.proximaTentativaSegundos));
   };
   let ocupado = false;
   const executar = async () => {
@@ -332,10 +336,10 @@ export function iniciarWorkerPixCalendar(pool, dependencies = {}) {
     ocupado = true;
     try {
       await processarProximaSincronizacaoCalendar(
-        pool, enviarCriacao, logTecnico("criacao", transporteCriacao),
+        pool, enviarCriacao, logTecnico("criacao", transporteCriacao), { limitar: !!dependencies.enviarCriacao },
       );
       await processarProximoCancelamentoCalendar(
-        pool, enviarCancelamento, logTecnico("cancelamento", transporteCancelamento),
+        pool, enviarCancelamento, logTecnico("cancelamento", transporteCancelamento), { limitar: !!dependencies.enviarCancelamento },
       );
     } catch (erro) {
       console.error("[PIX Calendar] Worker indisponivel:", erro.message);

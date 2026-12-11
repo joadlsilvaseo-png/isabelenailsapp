@@ -446,17 +446,22 @@ async function processarOperacao(pool, operationId, dependencies = {}) {
       ((operacaoAtualizar, enviar) => enviarAtualizacaoCalendar(
         operacaoAtualizar, enviar, urlAppsScriptAtualizar(dependencies),
       ));
-    await confirmarCalendar({
+    try { await confirmarCalendar({
       ...operacao,
       data_servico: snapshot.data,
       inicio_minuto: snapshot.inicio,
       calendar_event_id: snapshot.eventId,
       nome_cliente: snapshot.nomeCliente,
       novo_servico_nome: snapshot.servicoNovoNome,
+      servico_anterior_nome: snapshot.servicoAnteriorNome,
+      duracao_anterior: snapshot.duracaoAnterior,
       duracao_nova: snapshot.duracaoNova,
       pix_pago: snapshot.possuiPix,
       calendar_isencao: snapshot.calendarIsento,
-    }, fetcher);
+    }, fetcher); } catch (erro) {
+      if (dependencies.enviarCalendar && erro && typeof erro === "object") erro.calendarDireto = true;
+      throw erro;
+    }
 
     if (!snapshot.jaAplicadaNoFirestore) {
       await db.runTransaction(async (transacao) => {
@@ -565,7 +570,8 @@ async function processarOperacao(pool, operationId, dependencies = {}) {
         console.error("[Alteração serviço] Marcador pendente precisa de recuperação:", compensacao.message);
       }
     }
-    const mensagem = String(erroResposta?.message || "Falha temporária");
+    const revisarCalendar = erro?.calendarDireto === true && Number(operacao.tentativas) + 1 >= 8;
+    const mensagem = (revisarCalendar ? "CALENDAR_REVISAO_NECESSARIA: " : "") + String(erroResposta?.message || "Falha temporária");
     const erroRegistrado = limpezaPendente
       ? `${ERRO_LIMPEZA_MARCADOR}: ${mensagem}`.slice(0, 300)
       : mensagem.slice(0, 300);
@@ -574,13 +580,13 @@ async function processarOperacao(pool, operationId, dependencies = {}) {
       SET estado = CASE WHEN $2 THEN 'falha_permanente' ELSE 'solicitada' END,
           calendar_estado = CASE WHEN $2 THEN 'falha' ELSE 'pendente' END,
           tentativas = tentativas + 1, bloqueado_ate = NULL,
-          proxima_tentativa_em = NOW() + CASE
+          proxima_tentativa_em = CASE WHEN $5 THEN 'infinity'::timestamptz ELSE NOW() + CASE
             WHEN $4 THEN INTERVAL '30 seconds'
             WHEN $2 THEN INTERVAL '100 years'
-            ELSE INTERVAL '30 seconds' END,
+            ELSE INTERVAL '30 seconds' END END,
           ultimo_erro = $3, atualizado_em = NOW()
       WHERE operation_id = $1 AND estado <> 'concluida'
-    `, [operationId, permanente, erroRegistrado, limpezaPendente]).catch(() => {});
+    `, [operationId, permanente, erroRegistrado, limpezaPendente, revisarCalendar]).catch(() => {});
     if (alteracaoFirestoreFeita) {
       console.error("[Alteração serviço] Dados Firestore gravados; operação será retomada pela fila.");
     }
@@ -747,8 +753,9 @@ export async function processarProximaAlteracaoServico(pool, dependencies = {}) 
       SET estado = CASE WHEN $2 THEN 'solicitada' ELSE 'falha_permanente' END,
           calendar_estado = CASE WHEN $2 THEN 'pendente' ELSE 'falha' END,
           bloqueado_ate = NULL,
-          proxima_tentativa_em = NOW() + CASE WHEN $2 THEN INTERVAL '60 seconds' ELSE INTERVAL '100 years' END,
-          ultimo_erro = $3, atualizado_em = NOW()
+          proxima_tentativa_em = CASE WHEN ultimo_erro LIKE 'CALENDAR_REVISAO_NECESSARIA:%' THEN 'infinity'::timestamptz
+            ELSE NOW() + CASE WHEN $2 THEN INTERVAL '60 seconds' ELSE INTERVAL '100 years' END END,
+          ultimo_erro = CASE WHEN ultimo_erro LIKE 'CALENDAR_REVISAO_NECESSARIA:%' THEN ultimo_erro ELSE $3 END, atualizado_em = NOW()
       WHERE operation_id = $1 AND estado <> 'concluida'
     `, [operationId, retry, String(erro?.message || "Falha").slice(0, 300)]);
     return { processado: true, estado: retry ? "solicitada" : "falha_permanente" };

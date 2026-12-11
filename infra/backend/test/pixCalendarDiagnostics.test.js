@@ -62,3 +62,26 @@ test("Pool tem tratamento explícito e espera finita sem alterar lógica de even
   assert.match(worker,/logTecnico\("cancelamento"/);
   assert.match(worker,/nova_tentativa_s=/);
 });
+
+
+test("fila OAuth interrompe novas tentativas sem inventar sucesso",async()=>{
+  for (const cancelar of [false,true]) {
+    const updates=[],diagnosticos=[];
+    const evento={id:14,agendamento_id:"ag_1",event_id:"evt_teste",calendar_event_id:"evt_teste",
+      tentativas:195,calendar_tentativas:195};
+    const pool={
+      async connect(){return{async query(sql){
+        return{rows:/^(BEGIN|COMMIT|ROLLBACK)/i.test(sql.trim())?[]:[evento]};
+      },release(){}}},
+      async query(sql,args){updates.push({sql,args});return{rowCount:1};},
+    };
+    const processar=cancelar?processarProximoCancelamentoCalendar:processarProximaSincronizacaoCalendar;
+    const resultado=await processar(pool,async()=>{throw Object.assign(Error("falha"),{codigo:"OPERACAO_PENDENTE_REVISAO"});},
+      x=>diagnosticos.push(x),{limitar:true});
+    assert.equal(resultado.enviado,false);
+    assert.match(updates[0].sql,/'infinity'::timestamptz/);
+    assert.equal(updates[0].args[1],null);
+    assert.equal(updates[0].args[2],"CALENDAR_REVISAO_NECESSARIA:OPERACAO_PENDENTE_REVISAO");
+    assert.equal(diagnosticos[0].proximaTentativaSegundos,null);
+  }
+});

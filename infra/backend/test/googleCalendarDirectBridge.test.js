@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { criarPonteCalendarDireto } from "../src/googleCalendarDirectBridge.js";
+import { criarPonteCalendarDireto, criacaoAindaValida, payloadIsentoPendente, processarReagendamentoIsentoCalendar } from "../src/googleCalendarDirectBridge.js";
 import { autorizarCriacaoNovoCalendar } from "../src/googleCalendarNewBookingAuth.js";
 
 const pool = { query: async () => { throw Error("Nao consultar producao"); } };
@@ -133,4 +133,47 @@ test("autorizacao repetida ou fora da janela nunca gera liberacao",async()=>{
     env:{...BASE,GOOGLE_CALENDAR_DIRECT_CRIAR_PIX_ENABLED:"true"},
   });
   assert.equal(result.autorizada,false);
+});
+
+
+test("recuperacao de criacao exige snapshot ativo, integral e futuro",()=>{
+  const pedido={data_servico_iso:"2099-01-01",horario:"10:00:00",duracao_minutos:60,
+    nome_cliente:" Cliente CI ",servico:"Gel"};
+  const atual={status:"confirmado",data:"2099-01-01",horario:"10:00",duracao:60,
+    nomeCliente:"Cliente CI",servico:"Gel"};
+  assert.equal(criacaoAindaValida(atual,pedido,0),true);
+  for(const mudanca of [{status:"cancelado"},{horario:"10:15"},{duracao:45},{servico:"Outro"}])
+    assert.equal(criacaoAindaValida({...atual,...mudanca},pedido,0),false);
+  assert.equal(criacaoAindaValida(atual,pedido,Date.parse("2100-01-01")),false);
+});
+
+const UUID_ISENTO="11111111-2222-4333-8444-555555555555";
+const opIsento={operation_id:UUID_ISENTO,agendamento_id:"isento-ci",
+  chave_idempotencia:"imn-reagendar-isento-"+UUID_ISENTO,data_iso:"2099-01-02",
+  hora_iso:"10:00",duracao:60,expirado:false};
+const docIsento={status:"reagendado",data:"2099-01-02",horario:"10:00",duracao:60,
+  nomeCliente:"Cliente CI",servico:"Gel",reagendamentoOperacao:UUID_ISENTO,
+  reagendamentoOrigemData:"2099-01-01",reagendamentoOrigemHorario:"09:00"};
+
+test("worker isento reusa UUID, compara reserva e retoma sem PWA",async()=>{
+  assert.equal(payloadIsentoPendente(opIsento,{...docIsento,status:"cancelado"}),null);
+  assert.equal(payloadIsentoPendente(opIsento,{...docIsento,horario:"11:00"}),null);
+  const chamadas=[];
+  const db={query:async()=>({rows:[opIsento]})};
+  const ponte={reagendarIsento:async p=>chamadas.push(p)};
+  const result=await processarReagendamentoIsentoCalendar(db,ponte,{ler:async()=>docIsento});
+  assert.equal(result.confirmado,true);
+  assert.equal(chamadas[0].operationId,UUID_ISENTO);
+  assert.equal(chamadas[0].origemHorario,"09:00");
+});
+
+test("worker isento pausa divergencia e reagenda falha temporaria",async()=>{
+  for(const expirado of [false,true]){
+    const writes=[];
+    const db={query:async(sql,args)=>{if(args){writes.push(args);return{rows:[]};}return{rows:[{...opIsento,expirado}]};}};
+    const ponte={reagendarIsento:async()=>{throw Error("falha temporaria");}};
+    const r=await processarReagendamentoIsentoCalendar(db,ponte,{ler:async()=>docIsento});
+    assert.equal(r.confirmado,false);
+    assert.equal(writes[0][1],expirado);
+  }
 });

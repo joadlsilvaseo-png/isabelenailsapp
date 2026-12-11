@@ -90,7 +90,7 @@ function confirmarOperacao(row, pedido) {
  */
 export async function registrarIntencaoCalendar(pool, {
   chaveIdempotencia, agendamentoId, calendarId, tipo, googleEventId, pedido,
-}, { env = process.env } = {}) {
+}, { env = process.env, conexaoExistente = null } = {}) {
   somenteFila(env);
   const chave = validar(chaveIdempotencia, CHAVE, "CHAVE_INVALIDA");
   const id = validar(agendamentoId, ID, "AGENDAMENTO_INVALIDO");
@@ -108,7 +108,7 @@ export async function registrarIntencaoCalendar(pool, {
   const esperado = { agendamentoId: id, calendarId: calendar, tipo,
     googleEventId: eventId, fingerprint };
 
-  return transacao(pool, async conexao => {
+  const registrar = async conexao => {
     const original = await conexao.query(
       `SELECT operation_id, agendamento_id, calendar_id, tipo, google_event_id,
               fingerprint_pedido, estado
@@ -203,7 +203,8 @@ export async function registrarIntencaoCalendar(pool, {
       if (consumida.rows.length !== 1) throw erro("CRIACAO_NAO_AUTORIZADA");
     }
     return { operationId, estado: "pendente", jaRegistrada: false };
-  });
+  };
+  return conexaoExistente ? registrar(conexaoExistente) : transacao(pool, registrar);
 }
 
 /**

@@ -364,3 +364,102 @@ test("PG17 nao aceita titulo diferente, horario diferente ou marcador falso na r
     )).rows[0].total,0);
   }finally{await pool.end();}
 });
+
+
+test("PG17 criacao ausente: recupera com mesmo ID e reserva validada",async()=>{
+  const pool=new Pool({max:3});
+  const id="recuperar-ausente-ci",eventId=gerarIdEventoGoogle(id);
+  try {
+    await pool.query(
+      "INSERT INTO public.google_calendar_creation_authorizations "+
+      "(agendamento_id,calendar_id,autorizacao,evidencia_sha256,autorizado_por) "+
+      "VALUES ($1,$2,'nova_reserva_verificada',$3,'testes-ci')",[id,CAL,"d".repeat(64)]);
+    let evento=null,posts=0;
+    const fake={
+      criarEvento:async(d)=>{
+        posts++;
+        if(posts===1)throw new Error("timeout antes da criacao");
+        evento={id:eventId,status:"confirmed",summary:d.servico+" - "+d.nomeCliente,
+          start:{dateTime:d.inicio},end:{dateTime:d.fim},
+          extendedProperties:{private:{isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id}}};
+      },
+      consultarEvento:async()=>evento,
+    };
+    const pedido={id:100,agendamento_id:id,data_servico_iso:"2099-12-23",
+      horario:"13:15:00",duracao_minutos:90,nome_cliente:"Cliente CI",servico:"Gel",tentativas:1};
+    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake,
+      validarCriacao:async row=>row.agendamento_id===id});
+    await assert.rejects(bridge.criarPix(pedido),/timeout/);
+    const result=await bridge.criarPix({...pedido,tentativas:2});
+    assert.equal(result.recuperado,true);
+    assert.equal(result.eventId,eventId);
+    assert.equal(posts,2);
+    assert.equal((await bridge.criarPix(pedido)).jaConcluida,true);
+    assert.equal(posts,2);
+    const op=(await pool.query("SELECT estado,tentativas FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id])).rows[0];
+    assert.deepEqual(op,{estado:"concluida",tentativas:2});
+  }finally{await pool.end();}
+});
+
+test("PG17 criacao ausente: reserva divergente e limite impedem escrita adicional",async()=>{
+  const pool=new Pool({max:3});
+  const id="recuperar-limite-ci";
+  try {
+    await pool.query(
+      "INSERT INTO public.google_calendar_creation_authorizations "+
+      "(agendamento_id,calendar_id,autorizacao,evidencia_sha256,autorizado_por) "+
+      "VALUES ($1,$2,'nova_reserva_verificada',$3,'testes-ci')",[id,CAL,"e".repeat(64)]);
+    let posts=0;
+    const fake={criarEvento:async()=>{posts++;throw Error("timeout");},
+      consultarEvento:async()=>null};
+    const pedido={id:101,agendamento_id:id,data_servico_iso:"2099-12-23",horario:"13:15:00",
+      duracao_minutos:90,nome_cliente:"Cliente CI",servico:"Gel",tentativas:1};
+    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake,validarCriacao:async()=>false});
+    await assert.rejects(bridge.criarPix(pedido),/timeout/);
+    await assert.rejects(bridge.criarPix({...pedido,tentativas:2}),{codigo:"CALENDAR_RESERVA_DIVERGENTE"});
+    await assert.rejects(bridge.criarPix({...pedido,tentativas:3}),{codigo:"CALENDAR_RESERVA_DIVERGENTE"});
+    await assert.rejects(bridge.criarPix({...pedido,tentativas:4}),{codigo:"OPERACAO_PENDENTE_REVISAO"});
+    assert.equal(posts,1);
+  }finally{await pool.end();}
+});
+
+
+test("PG17 isento: intencao atomica com reserva, retomavel apos commit",async()=>{
+  const pool=new Pool({max:3});
+  const id="isento-retomavel-ci", eventId=gerarIdEventoGoogle(id);
+  const payload={agendamentoId:id,operationId:"12345678-1234-4234-8234-123456789012",
+    nomeCliente:"Cliente CI",servico:"Gel",data:"2099-12-24",horario:"10:00",
+    duracao:60,origemData:"2099-12-23",origemHorario:"09:00"};
+  try{
+    await pool.query("INSERT INTO public.google_calendar_event_links "+
+      "(agendamento_id,calendar_id,google_event_id,origem,metodo_verificacao,verificado_em,verificado_por) "+
+      "VALUES ($1,$2,$3,'vps','google_api',NOW(),'testes-ci')",[id,CAL,eventId]);
+    let patches=0;
+    let evento={id:eventId,status:"confirmed",etag:"v1",summary:"Gel - Cliente CI",
+      start:{dateTime:"2099-12-23T09:00:00-03:00"},end:{dateTime:"2099-12-23T10:00:00-03:00"},
+      extendedProperties:{private:{isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id}}};
+    const fake={consultarEvento:async()=>evento,atualizarEvento:async d=>{
+      patches++;
+      if(patches===1)throw Error("timeout antes da escrita");
+      assert.equal(d.etagEsperado,"v1");
+      evento={...evento,etag:"v2",start:{dateTime:d.inicio},end:{dateTime:d.fim}};
+    }};
+    const ponte=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+    const con=await pool.connect();
+    try{
+      await con.query("BEGIN");
+      await ponte.prepararReagendamentoIsento(payload,con);
+      assert.equal(patches,0);
+      await con.query("ROLLBACK");
+      await con.query("BEGIN");
+      await ponte.prepararReagendamentoIsento(payload,con);
+      await con.query("COMMIT");
+    }finally{await con.query("ROLLBACK").catch(()=>{});con.release();}
+    assert.equal((await pool.query("SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id])).rows[0].estado,"pendente");
+    await assert.rejects(ponte.reagendarIsento(payload),/timeout/);
+    assert.equal((await ponte.reagendarIsento(payload)).recuperado,true);
+    assert.equal(patches,2);
+    assert.equal((await ponte.reagendarIsento(payload)).jaConcluida,true);
+    assert.equal(patches,2);
+  }finally{await pool.end();}
+});
