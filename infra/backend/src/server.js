@@ -28,7 +28,7 @@ import { atenderAlteracaoServico, iniciarWorkerAlteracaoServico } from "./agenda
 import { atenderAssistenteEncaixes } from "./assistenteEncaixes.js";
 import { iniciarMonitorOportunidades } from "./assistenteEncaixesMonitor.js";
 import { atenderGoogleCalendarOAuth } from "./googleCalendarOAuth.js";
-import { criarPonteCalendarDireto } from "./googleCalendarDirectBridge.js";
+import { criarPonteCalendarDireto, iniciarWorkerReagendamentoIsentoCalendar } from "./googleCalendarDirectBridge.js";
 
 const { Pool } = pg;
 
@@ -54,6 +54,7 @@ const transporteReagendamentoPix = ponteCalendar.habilitado("reagendar_pago")
 const transporteReagendamentoIsento = ponteCalendar.habilitado("reagendar_isento")
   ? {
       enviarCalendarSemPix: (payload) => ponteCalendar.reagendarIsento(payload),
+      prepararCalendarSemPix: (payload, conexao) => ponteCalendar.prepararReagendamentoIsento(payload, conexao),
       calendarId: process.env.GOOGLE_CALENDAR_ID,
     } : {};
 const transporteAlteracaoServico = ponteCalendar.habilitado("alterar_servico")
@@ -272,6 +273,7 @@ server.listen(PORT, "0.0.0.0", () => {
     iniciarWorkerReagendamentoPixPago(pool, transporteReagendamentoPix);
   }
   iniciarWorkerAlteracaoServico(pool, transporteAlteracaoServico);
+  iniciarWorkerReagendamentoIsentoCalendar(pool, ponteCalendar);
   iniciarMonitorOportunidades(pool);
 
   iniciarMonitorAgendamentos(pool).catch((erro) => {
