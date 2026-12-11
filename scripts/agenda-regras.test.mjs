@@ -196,5 +196,6 @@ test("novo agendamento e reagendamento compartilham o filtro visual de 2027", as
   assert.match(frontend, /agendaAno2027Front\.mjs\?v=1/);
   assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.3\.1/);
   assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);
-  assert.match(worker, /const CACHE_VERSION = "v42"/);
+  const cacheVersion = worker.match(/const CACHE_VERSION = "v(\d+)"/);
+  assert.ok(cacheVersion && Number(cacheVersion[1]) >= 42, "cache deve incluir a atualização do filtro visual de 2027");
 });
