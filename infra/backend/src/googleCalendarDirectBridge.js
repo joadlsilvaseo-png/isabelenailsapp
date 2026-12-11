@@ -32,12 +32,22 @@ function periodo(data,hora,duracao) {
   if(!Number.isSafeInteger(n)||n<1||n>600)falhar("DURACAO_INVALIDA");
   return {inicio,fim:new Date(Date.parse(inicio)+n*60000).toISOString()};
 }
+// O adaptador Google normaliza os espacos do nome e do servico ao criar
+// o evento. A confirmacao deve usar a MESMA formatacao (sem tolerar
+// diferencas reais de titulo, horario ou marcadores de propriedade).
+function tituloEsperadoCalendar(dados) {
+  if(typeof dados?.servico!=="string"||typeof dados?.nomeCliente!=="string")return null;
+  const servico=dados.servico.trim().replace(/\s+/g," ");
+  const nome=dados.nomeCliente.trim().replace(/\s+/g," ");
+  return servico&&nome?servico+" - "+nome:null;
+}
 function corresponde(evento,tipo,dados,origem) {
   if(tipo==="cancelar")return !evento||evento.status==="cancelled";
-  if(!evento||evento.status==="cancelled"||
+  const titulo=tituloEsperadoCalendar(dados);
+  if(!titulo||!evento||evento.status==="cancelled"||
      Date.parse(evento.start?.dateTime)!==Date.parse(dados.inicio)||
      Date.parse(evento.end?.dateTime)!==Date.parse(dados.fim)||
-     evento.summary!==dados.servico+" - "+dados.nomeCliente)return false;
+     evento.summary!==titulo)return false;
   if(origem==="legado_validado"){
     const ref="evt_"+dados.agendamentoId;
     return typeof evento.description==="string" &&
