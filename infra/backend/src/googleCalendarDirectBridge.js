@@ -203,8 +203,8 @@ export function criarPonteCalendarDireto(pool,{
       const dono=evento?.status!=="cancelled" && evento?.id===eventId
         && evento?.extendedProperties?.private?.isabeleOrigem==="isabele-vps"
         && evento?.extendedProperties?.private?.isabeleAgendamentoId===id;
-      const cancelarNovamente=tipo==="cancelar" && link?.origem==="vps" && dono;
-      const reagendarNovamente=tipo==="reagendar" && link?.origem==="vps" && dono
+      const cancelarNovamente=tipo==="cancelar" && link?.origem==="vps" && dono && !!evento.etag;
+      const reagendarNovamente=tipo==="reagendar" && link?.origem==="vps" && dono && !!evento.etag
         && evento.summary===tituloEsperadoCalendar(dados)
         && Date.parse(evento.start?.dateTime)===Date.parse(inicioAnterior)
         && Date.parse(evento.end?.dateTime)-Date.parse(evento.start?.dateTime)
