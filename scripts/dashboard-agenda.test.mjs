@@ -164,7 +164,7 @@ test("Dashboard mantém indicadores financeiros e só oferece ações de leitura
       "dashboard-top-clients", "dashboard-data-sections"]) assert.ok(html.includes('id="' + id + '"'));
   for (const id of ["dashboard-agenda", "da-ocupacao", "da-agendamentos", "da-dias", "da-mapa",
       "da-detalhe", "da-detalhe-grade", "da-oportunidades", "da-mes"]) assert.ok(html.includes('id="' + id + '"'));
-  assert.match(js, /import\("\.\/dashboardAgendaUI\.mjs\?v=2"\)/);
+  assert.match(js, /import\("\.\/dashboardAgendaUI\.mjs\?v=3"\)/);
   assert.match(ui, /\/api\/pix\/disponibilidade/);
   assert.match(ui, /url\.searchParams\.set\("datas", datas\.join\(","\)\)/);
   assert.doesNotMatch(ui, /fetch\([^\n]*method:\s*["']POST["']/);
@@ -200,4 +200,11 @@ test("UX mobile: cards de análise começam recolhidos, com setas nativas e tecl
   assert.ok(ui.includes('["da-dias", "da-mapa", "da-oportunidades"]'));
   assert.ok(html.includes('id="da-ocupacao"'), "indicadores da visão geral continuam visíveis");
   assert.ok(html.includes('id="da-agendamentos"'));
+});
+
+test("Dashboard limita concorrência e tempo de requisições de disponibilidade", async () => {
+  const ui = await readFile(new URL("../dashboardAgendaUI.mjs", import.meta.url), "utf8");
+  assert.match(ui, /consultasLimitadas\(lotes, async \(datas\) => \{/);
+  assert.match(ui, /signal: AbortSignal\.timeout\(12000\)/);
+  assert.match(ui, /\}, 2\);/);
 });

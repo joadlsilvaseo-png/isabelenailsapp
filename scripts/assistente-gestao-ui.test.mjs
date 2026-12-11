@@ -140,3 +140,10 @@ test("Ocupação mensal não bloqueia indicadores e usa consulta PIX agrupada se
   assert.match(css, /\.ig-ocupacao\s*\{/);
   assert.match(html, /role="progressbar"[^>]*aria-label="Ocupação da agenda no período"/);
 });
+
+test("Assistente limita concorrência e tempo de consultas PIX", async () => {
+  const js = await read("assistenteGestaoUI.js");
+  assert.match(js, /consultasLimitadas\(grupos, async \(datas\) => \{/);
+  assert.match(js, /signal: AbortSignal\.timeout\(12000\)/);
+  assert.match(js, /\}, 2\);/);
+});

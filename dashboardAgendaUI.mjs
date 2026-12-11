@@ -3,6 +3,7 @@
  * Nunca altera horários, PIX, bloqueios ou regras de disponibilidade.
  */
 import { auth } from "./firebase-config.js";
+import { consultasLimitadas } from "./agendaConsultasLimitadas.mjs?v=1";
 import { obterHojeSaoPaulo, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs";
 import { construirDiasMes, lotesDeConsulta, construirAnaliseMensal,
   mesInicialDashboard, tituloMes, diaTexto, duracaoTexto, horaTexto } from "./dashboardAgendaCore.mjs";
@@ -228,11 +229,12 @@ async function consultarIntervalos(user, dias, pedido) {
   const lotes = lotesDeConsulta(dias);
   if (!lotes.length) return { porData: {}, falhas: 0 };
   const token = await user.getIdToken();
-  const resultados = await Promise.allSettled(lotes.map(async (datas) => {
+  const resultados = await consultasLimitadas(lotes, async (datas) => {
     const url = new URL("/api/pix/disponibilidade", window.location.origin);
     url.searchParams.set("datas", datas.join(","));
     const resposta = await fetch(url, {
-      cache: "no-store", headers: { Authorization: "Bearer " + token },
+      cache: "no-store", signal: AbortSignal.timeout(12000),
+      headers: { Authorization: "Bearer " + token },
     });
     if (!resposta.ok) throw new Error("Consulta de disponibilidade falhou");
     const json = await resposta.json();
@@ -248,7 +250,7 @@ async function consultarIntervalos(user, dias, pedido) {
       validados[data] = lista;
     }
     return validados;
-  }));
+  }, 2);
   if (pedido !== requestId || !autorizado()) return null;
   const porData = {}, falhas = resultados.filter(r => r.status === "rejected").length;
   for (const r of resultados) if (r.status === "fulfilled") Object.assign(porData, r.value);
