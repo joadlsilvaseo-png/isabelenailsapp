@@ -1,0 +1,48 @@
+name: Validar Estabilidade e Diagnostico Calendar
+on:
+  pull_request:
+    paths:
+      - "infra/backend/src/pixCalendarWorker.js"
+      - "infra/backend/src/server.js"
+      - "infra/backend/test/pixCalendarDiagnostics.test.js"
+      - "agendaConsultasLimitadas.mjs"
+      - "assistenteGestaoUI.js"
+      - "dashboardAgendaUI.mjs"
+      - "scripts/agenda-consultas-limitadas.test.mjs"
+      - ".github/workflows/validar-estabilidade-calendar.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/backend/src/pixCalendarWorker.js"
+      - "infra/backend/src/server.js"
+      - "infra/backend/test/pixCalendarDiagnostics.test.js"
+      - "agendaConsultasLimitadas.mjs"
+      - "assistenteGestaoUI.js"
+      - "dashboardAgendaUI.mjs"
+      - "scripts/agenda-consultas-limitadas.test.mjs"
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar dependencias backend
+        run: npm ci --prefix infra/backend
+      - name: Verificar sintaxe
+        run: |
+          node --check infra/backend/src/pixCalendarWorker.js
+          node --check infra/backend/src/server.js
+          node --check assistenteGestaoUI.js
+          node --check dashboardAgendaUI.mjs
+          node --check agendaConsultasLimitadas.mjs
+      - name: Testar fila e classificador Calendar
+        run: |
+          node --test infra/backend/test/pixCalendarDiagnostics.test.js
+          node --test infra/backend/test/pixRegras.test.js
+      - name: Testar UI e limite de consultas
+        run: |
+          node --test scripts/agenda-consultas-limitadas.test.mjs
+          node --test scripts/dashboard-agenda.test.mjs
+          node --test scripts/assistente-gestao-ui.test.mjs
