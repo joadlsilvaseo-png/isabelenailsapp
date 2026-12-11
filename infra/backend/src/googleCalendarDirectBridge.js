@@ -409,9 +409,12 @@ export async function processarReagendamentoIsentoCalendar(pool, ponte, {ler=ler
       UPDATE public.google_calendar_sync_operations
       SET proxima_tentativa_em=CASE WHEN $2 THEN 'infinity'::timestamptz
         ELSE NOW()+INTERVAL '5 minutes' END,
+        estado=CASE WHEN estado='processando' THEN 'aguardando_confirmacao' ELSE estado END,
+        bloqueado_ate=NULL,
         ultimo_codigo_erro=CASE WHEN $2 THEN 'CALENDAR_REVISAO_NECESSARIA' ELSE $3 END,
         atualizado_em=NOW()
-      WHERE operation_id=$1 AND estado IN ('pendente','aguardando_confirmacao')
+      WHERE operation_id=$1 AND (estado IN ('pendente','aguardando_confirmacao')
+        OR (estado='processando' AND bloqueado_ate<=NOW()))
     `,[op.operation_id,revisar,codigo]);
     return {processado:true,confirmado:false,revisar,codigo};
   }
