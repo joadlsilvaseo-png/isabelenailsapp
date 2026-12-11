@@ -299,7 +299,7 @@ test("PG17 recupera criacao com espacos normalizados apenas via GET, sem segunda
     const resposta=await bridge.criarPix(pedido);
     assert.equal(resposta.recuperado,true);
     assert.equal(posts,1,"a recuperação jamais chama POST novamente");
-    assert.ok(gets>=2);
+    assert.equal(gets,1,"reconciliacao faz apenas um GET remoto");
     const operacao=await pool.query(
       "SELECT estado FROM public.google_calendar_sync_operations WHERE agendamento_id=$1",[id],
     );
