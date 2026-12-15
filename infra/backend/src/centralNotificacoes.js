@@ -1,3 +1,4 @@
+import { destinoComAgendamento } from "./adminAgendaNotificacao.mjs";
 import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { verificarUsuario } from "./pushSubscriptions.js";
 
@@ -39,6 +40,7 @@ export async function atenderCentralNotificacoes(req, res, pool, dependencias = 
           titulo,
           mensagem,
           destino,
+          agendamento_id,
           estado,
           criado_em,
           lida_em
@@ -63,7 +65,9 @@ export async function atenderCentralNotificacoes(req, res, pool, dependencias = 
       );
 
       responder(res, 200, {
-        notificacoes: historico.rows,
+        notificacoes: historico.rows.map(({ agendamento_id, ...item }) => ({
+          ...item, destino: destinoComAgendamento(item.destino, agendamento_id),
+        })),
         naoLidas: contador.rows[0].total,
       });
       return;

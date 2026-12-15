@@ -4,7 +4,7 @@
 // ======================================================
 
 const CACHE_PREFIX = "im-nails";
-const CACHE_VERSION = "v48";
+const CACHE_VERSION = "v49";
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${CACHE_VERSION}`;
 
@@ -65,6 +65,7 @@ const APP_SHELL = [
   "./admin-clientes.js",
   "./admin-agendamentos.js",
   "./adminReagendamentoVisual.mjs",
+  "./infra/backend/src/adminAgendaNotificacao.mjs",
   "./admin-clientes-listagem.mjs",
   "./admin-calendario.js",
   "./admin-assistente.js",
@@ -298,7 +299,9 @@ self.addEventListener("push", (event) => {
     /^\.\/admin-calendario\.html\?data=\d{4}-\d{2}-\d{2}$/.test(payload.url);
   const destinoPaginaExistente = typeof payload.url === "string" &&
     /^\.\/[a-zA-Z0-9/_-]+\.html$/.test(payload.url);
-  const destination = destinoAgendaAdministrativa || destinoPaginaExistente
+  const destinoAgendamento = typeof payload.url === "string" &&
+    /^\.\/admin-agendamentos\.html\?agendamentoId=[A-Za-z0-9_-]{1,200}$/.test(payload.url);
+  const destination = destinoAgendaAdministrativa || destinoPaginaExistente || destinoAgendamento
     ? payload.url
     : "./meu-perfil.html";
 
@@ -335,6 +338,10 @@ self.addEventListener("notificationclick", (event) => {
       .then(async (clientList) => {
         for (const client of clientList) {
           if (client.url === destinationUrl && "focus" in client) {
+            if (new URL(destinationUrl).searchParams.has("agendamentoId") && "navigate" in client) {
+              const atualizado = await client.navigate(destinationUrl);
+              return (atualizado || client).focus();
+            }
             return client.focus();
           }
         }
