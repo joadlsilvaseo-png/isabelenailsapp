@@ -4,7 +4,7 @@ import { getDocs, collection } from "https://www.gstatic.com/firebasejs/12.14.0/
 import { obterHojeSaoPaulo, obterJanelasAtendimento, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.1.0";
 import { consultasLimitadas } from "./agendaConsultasLimitadas.mjs?v=1";
 import { prepararPeriodoOcupacaoMensal, agruparDatasOcupacao, calcularOcupacaoMensal } from "./assistenteOcupacaoMensal.mjs?v=1";
-import { montarVisaoGestao, formatarDuracao, formatarDataBR, mensagemRetorno, linkWhatsApp } from "./assistenteGestaoCore.mjs?v=3";
+import { montarVisaoGestao, formatarDuracao, formatarDataBR, mensagemRetorno, linkWhatsApp } from "./assistenteGestaoCore.mjs?v=4";
 
 const $ = (root, seletor) => root.querySelector(seletor);
 const set = (root, seletor, valor) => { const el = $(root, seletor); if (el) el.textContent = String(valor); };
@@ -156,6 +156,7 @@ function criarResumoSemanalVisual(semana) {
 }
 
 function mostrarResumoSemanalHome(root, semana) {
+  mostrarExtraordinariosSemana(root, "[data-ig-resumo-extra]", semana);
   const resumo = criarResumoSemanalVisual(semana);
   set(root, "[data-ig-resumo-atual]", resumo.atual);
   set(root, "[data-ig-resumo-anterior]", resumo.anterior);
@@ -251,7 +252,20 @@ function radarClientes(root, radar) {
   }
   if (radar.length > 6) lista.append(el("p", "ig-nota", "Mostrando as 6 oportunidades mais relevantes. Confira os demais históricos na gestão de clientes."));
 }
+function mostrarExtraordinariosSemana(root, seletor, semana) {
+  const nota = $(root, seletor);
+  if (!nota) return;
+  const atual = semana.atual.extraordinarios || 0;
+  const anterior = semana.anterior.extraordinarios || 0;
+  const partes = [];
+  const rotulo = n => n === 1 ? "atendimento extraordinário" : "atendimentos extraordinários";
+  if (atual) partes.push("+" + atual + " " + rotulo(atual) + " nesta semana");
+  if (anterior) partes.push("+" + anterior + " " + rotulo(anterior) + " na semana passada");
+  nota.textContent = partes.join(" · ");
+  nota.hidden = partes.length === 0;
+}
 function semanaDados(root, semana) {
+  mostrarExtraordinariosSemana(root, "[data-ig-semana-extra]", semana);
   set(root, "[data-ig-semana-atual]", semana.atual.concluidos);
   set(root, "[data-ig-semana-anterior]", semana.anterior.concluidos);
   set(root, "[data-ig-semana-cancelamentos]", semana.atual.cancelados);
@@ -259,7 +273,8 @@ function semanaDados(root, semana) {
   const resumo = criarResumoSemanalVisual(semana);
   set(root, "[data-ig-semana-leitura]", resumo.leitura
     + " A referência é a semana passada completa (terça a sábado); "
-    + "a semana atual acumula apenas atendimentos concluídos.");
+    + "ambas incluem conclusões extraordinárias do domingo e da segunda anteriores. "
+    + "A meta reinicia na terça-feira.");
   const valor = semana.atual.receitaEstimada;
   set(root, "[data-ig-semana-valor]", valor === null
     ? "Valor não disponível: alguns atendimentos não possuem preço registrado."

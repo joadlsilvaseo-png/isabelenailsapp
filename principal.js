@@ -864,7 +864,7 @@ async function handleAuthenticatedUser(user, elements) {
     if (accessProfile.role === "admin") {
       configureAdminInterface(user, accessProfile, elements);
       marcarEtapaPrincipal("assistant-module-start");
-      void import("./assistenteGestaoUI.js?v=9")
+      void import("./assistenteGestaoUI.js?v=10")
         .then(({ iniciarAssistenteGestao }) => {
           marcarEtapaPrincipal("assistant-module-ready");
           medirEtapaPrincipal(

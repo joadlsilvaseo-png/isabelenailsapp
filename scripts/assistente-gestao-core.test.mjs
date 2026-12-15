@@ -105,7 +105,7 @@ test("radar reinicia 21 dias após manutenções e mantém o bloqueio por agenda
   assert.match(mensagemRetorno(gel), /sua próxima manutenção/);
 });
 
-test("meta semanal compara 7 concluídos até quinta com 15 da semana passada completa", () => {
+test("meta semanal compara 7 regulares e 2 extraordinários com 15 da semana passada completa", () => {
   const previa = ["2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14"];
   const corrente = ["2026-11-17", "2026-11-18", "2026-11-19"];
   const agendamentos = [
@@ -122,14 +122,16 @@ test("meta semanal compara 7 concluídos até quinta com 15 da semana passada co
   const d = montarVisaoGestao({
     ...base, hoje: "2026-11-19", clientes: [], agendamentos,
   });
-  assert.equal(d.semana.atual.concluidos, 7);
+  assert.equal(d.semana.atual.concluidos, 9);
+  assert.equal(d.semana.atual.extraordinarios, 2);
+  assert.equal(d.semana.anterior.extraordinarios, 0);
   assert.equal(d.semana.anterior.concluidos, 15);
   assert.equal(d.semana.atualInicio, "2026-11-17");
   assert.equal(d.semana.atualFim, "2026-11-19");
   assert.equal(d.semana.anteriorInicio, "2026-11-10");
   assert.equal(d.semana.anteriorFim, "2026-11-14");
   assert.equal(d.semana.atual.cancelados, 1);
-  assert.equal(d.recomendacoes.find((x) => x.tipo === "semanal")?.descricao.includes("Faltam 8"), true);
+  assert.equal(d.recomendacoes.find((x) => x.tipo === "semanal")?.descricao.includes("Faltam 6"), true);
 });
 
 test("domingo e segunda preservam semana terça-sábado; terça reinicia a meta", () => {
@@ -150,7 +152,9 @@ test("domingo e segunda preservam semana terça-sábado; terça reinicia a meta"
   assert.equal(terca.semana.atualInicio, "2026-11-24");
   assert.equal(terca.semana.atualFim, "2026-11-24");
   assert.equal(terca.semana.anterior.concluidos, 2);
-  assert.equal(terca.semana.atual.concluidos, 1);
+  assert.equal(terca.semana.atual.concluidos, 3);
+  assert.equal(terca.semana.atual.extraordinarios, 2);
+  assert.equal(terca.semana.anterior.extraordinarios, 0);
 });
 
 test("limites de semana atravessam o ano sem perder a terça-feira", () => {
@@ -163,3 +167,39 @@ test("limites de semana atravessam o ano sem perder a terça-feira", () => {
 
 // Integra o motor mensal de ocupação aos testes existentes do Assistente.
 import "./assistente-ocupacao-mensal.test.mjs";
+
+test("segunda 14/12 excepcional entra na semana de 15/12; comparação e receita incluem extras sem duplicidade", () => {
+  const agendamentos = [
+    ag("prev-extra", "1", "2026-12-07", "09:00", 60, "concluido", "Gel", { precoSnapshot: 90 }),
+    ag("prev-normal", "2", "2026-12-12", "09:00", 60, "realizado", "Gel", { precoSnapshot: 80 }),
+    ag("domingo", "3", "2026-12-13", "09:00", 60, "realizado", "Manutenção", { precoSnapshot: 100 }),
+    ag("segunda", "4", "2026-12-14", "09:00", 60, "concluido", "Manutenção", { precoSnapshot: 120 }),
+    ag("ativo", "5", "2026-12-14", "11:00", 60, "confirmado"),
+    ag("cancelado", "6", "2026-12-14", "12:00", 60, "cancelado_cliente"),
+    ag("futuro", "7", "2026-12-16", "09:00", 60, "concluido"),
+  ];
+  const d = montarVisaoGestao({ ...base, hoje: "2026-12-15", clientes: [], agendamentos });
+  assert.equal(d.semana.atualInicio, "2026-12-15");
+  assert.equal(d.semana.atual.concluidos, 2);
+  assert.equal(d.semana.atual.extraordinarios, 2);
+  assert.equal(d.semana.atual.receitaEstimada, 220);
+  assert.equal(d.semana.atual.maisFrequente, "Manutenção");
+  assert.equal(d.semana.atual.cancelados, 0);
+  assert.equal(d.semana.anterior.concluidos, 2);
+  assert.equal(d.semana.anterior.extraordinarios, 1);
+  assert.equal(d.semana.anterior.receitaEstimada, 170);
+  const segunda = montarVisaoGestao({ ...base, hoje: "2026-12-14", clientes: [], agendamentos });
+  assert.equal(segunda.semana.atual.concluidos, 2);
+  assert.equal(segunda.semana.atual.extraordinarios, 1);
+});
+test("extras atravessam a virada do ano sem dupla contagem", () => {
+  const agendamentos = [
+    ag("prev", "1", "2026-12-26", "09:00", 45, "concluido"),
+    ag("extra", "2", "2026-12-28", "09:00", 45, "concluido"),
+    ag("normal", "3", "2027-01-01", "09:00", 45, "concluido"),
+  ];
+  const d = montarVisaoGestao({ ...base, hoje: "2027-01-01", clientes: [], agendamentos });
+  assert.equal(d.semana.atual.concluidos, 2);
+  assert.equal(d.semana.atual.extraordinarios, 1);
+  assert.equal(d.semana.anterior.concluidos, 1);
+});
