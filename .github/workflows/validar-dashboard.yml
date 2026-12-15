@@ -1,0 +1,29 @@
+name: Validar Dashboard
+on:
+  pull_request:
+    paths:
+      - "dashboard*"
+      - "service-worker.js"
+      - "principal.html"
+      - "assistenteGestaoUI.js"
+      - "scripts/dashboard-sem-capacidade.test.mjs"
+      - ".github/workflows/validar-dashboard.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dashboard*"
+      - "service-worker.js"
+      - "principal.html"
+      - "assistenteGestaoUI.js"
+      - "scripts/dashboard-sem-capacidade.test.mjs"
+      - ".github/workflows/validar-dashboard.yml"
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check dashboard.js
+      - run: node --test scripts/dashboard-sem-capacidade.test.mjs
