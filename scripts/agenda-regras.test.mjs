@@ -159,10 +159,10 @@ test("API de disponibilidade bloqueia datas fora da janela antes de consultar o 
 });
 
 
-test("2027 fica oculto na interface, sem alterar a janela móvel compartilhada", async () => {
+test("janeiro de 2027 abre exclusivamente 18–31 e demais meses permanecem fechados", async () => {
   const { MESES_2027_ABERTOS_FRONT, dataPermitidaNoCalendarioFront } =
     await import("../agendaAno2027Front.mjs");
-  assert.deepEqual(MESES_2027_ABERTOS_FRONT, []);
+  assert.deepEqual(MESES_2027_ABERTOS_FRONT, ["2027-01"]);
   for (let mes = 1; mes <= 12; mes++) {
     const data = "2027-" + String(mes).padStart(2, "0") + "-10";
     assert.equal(dataPermitidaNoCalendarioFront(data), false, data);
@@ -176,10 +176,24 @@ test("2027 fica oculto na interface, sem alterar a janela móvel compartilhada",
   assert.deepEqual(obterJanelaAgendamento(agora), {
     inicio: "2026-12-09", fim: "2027-01-09",
   });
-  // A API e as regras de janeiro continuam funcionando como antes.
-  assert.equal(validarDataNaJanela("2027-01-05", agora).valido, true);
+  // Antes da autorização, a janela anterior continua; a API não aceita janeiro fechado.
+  assert.equal(validarDataNaJanela("2027-01-05", agora).valido, false);
   assert.equal(dataPermitidaNoCalendarioFront("2027-01-05"), false);
   assert.equal(validarDataGerenciavel("2027-01-05", agora).valido, true);
+  const abertura = new Date("2026-12-15T12:00:00Z");
+  assert.deepEqual(obterJanelaAgendamento(abertura), {inicio:"2026-12-15",fim:"2027-01-31"});
+  for (let dia=1; dia<=31; dia++) {
+    const data="2027-01-"+String(dia).padStart(2,"0");
+    assert.equal(dataPermitidaNoCalendarioFront(data),dia>=18,data);
+    assert.equal(validarDataNaJanela(data,abertura).valido,dia>=18,data);
+  }
+  assert.equal(validarDataNaJanela("2027-02-01",new Date("2027-01-25T12:00:00Z")).valido,false);
+  assert.equal(validarDataNaJanela("2027-01-18",new Date("2027-01-19T12:00:00Z")).valido,false);
+  assert.equal(validarHorarioPix("2027-01-19","14:00",60,abertura).valido,true);
+  assert.equal(validarHorarioPix("2027-01-12","14:00",60,abertura).valido,false);
+  // Segunda-feira 18 e domingo 31 respeitam expediente habitual.
+  assert.equal(validarHorarioPix("2027-01-18","14:00",60,abertura).valido,false);
+  assert.equal(validarHorarioPix("2027-01-31","14:00",60,abertura).valido,false);
 });
 
 test("novo agendamento e reagendamento compartilham o filtro visual de 2027", async () => {
@@ -192,10 +206,10 @@ test("novo agendamento e reagendamento compartilham o filtro visual de 2027", as
   assert.match(frontend, /async function renderizarHorarios\(dataIso, servicoDuracao, reagendarId/);
   assert.match(frontend, /if \(!dataPermitidaNoCalendarioFront\(dataIso\)\)/);
   assert.match(frontend, /Agenda ainda não disponível/);
-  assert.match(html, /src="agendamento\.js\?v=2\.12\.4"/);
-  assert.match(frontend, /agendaAno2027Front\.mjs\?v=3/);
-  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.3\.1/);
+  assert.match(html, /src="agendamento\.js\?v=2\.13\.0"/);
+  assert.match(frontend, /agendaAno2027Front\.mjs\?v=4/);
+  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.4\.0/);
   assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);
   const cacheVersion = worker.match(/const CACHE_VERSION = "v(\d+)"/);
-  assert.ok(cacheVersion && Number(cacheVersion[1]) >= 47, "cache deve incluir a atualização do filtro visual de 2027");
+  assert.ok(cacheVersion && Number(cacheVersion[1]) >= 48, "cache deve incluir a atualização do filtro visual de 2027");
 });

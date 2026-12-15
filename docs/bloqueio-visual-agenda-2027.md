@@ -27,3 +27,6 @@ indisponibilidade de 2027 para todas as versões.
 `node --test scripts/agenda-regras.test.mjs`. Verificar visualmente a
 ausência de datas de 2027 nas telas de AGENDAR e REAGENDAR, dezembro/2026 e a
 navegação de mês inalterados. Nenhuma reserva real nem cobrança é necessária.
+
+## Atualização autorizada em 15/12/2026
+A regra anterior é substituída pela abertura especial compartilhada com a API: 18 a 31/01/2027, inclusive, sem datas de 1 a 17 ou fevereiro em diante. Janela termina em 31/01 durante a abertura; datas passadas, expediente semanal, ocupação, PIX e bloqueios continuam validados. Segunda 18 e domingo 31 não são dias de expediente habitual, portanto os primeiros/últimos dias elegíveis são 19 e 30, salvo exceção explicitamente autorizada. Calendário administrativo permanece independente. Implantar a API antes de promover o frontend; não alterar agendamentos existentes.

@@ -6,8 +6,8 @@ import { obterIdConsultaDisponibilidadePix } from "./agendamentoPixConsulta.mjs?
 import { criarRastreamentoAgendamento, vincularRastreamentoCheckout } from "./bookingAnalytics.mjs?v=1.1.0";
 import { consultarDisponibilidadePix, consultarDisponibilidadePixPeriodo, reagendarAgendamentoApi, consultarReagendamentoPixConfigApi, consultarReagendamentoPixPagoApi } from "./agendamentosApi.js";
 import { consultarIntervalosDisponibilidade, validarIntervalos, intervaloSobrepoeDisponibilidade, } from "./agendamentoDisponibilidade.js?v=2.2.1";
-import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.1";
-import { dataPermitidaNoCalendarioFront } from "./agendaAno2027Front.mjs?v=3";
+import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.4.0";
+import { dataPermitidaNoCalendarioFront } from "./agendaAno2027Front.mjs?v=4";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import {
   collection,
