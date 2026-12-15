@@ -2405,3 +2405,7 @@ body[data-access-state="denied"] #admin-refresh-button {
 @media(max-width:350px) {
   .admin-modal-reagendamento-dados { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Contexto de navegação por notificação: mantém contraste e não altera o layout. */
+#admin-notificacao-contexto:not([hidden]) { padding: 10px 12px; font-size: 14px; line-height: 1.4; border-left: 3px solid #591c31; }
+.admin-card-notificacao { outline: 2px solid #591c31; outline-offset: 2px; }

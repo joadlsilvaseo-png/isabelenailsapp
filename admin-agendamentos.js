@@ -1,3 +1,4 @@
+import { lerIdNotificacao, resolverContextoNotificacao, pertenceAoContexto } from "./infra/backend/src/adminAgendaNotificacao.mjs?v=1";
 import { executarAcaoAgendamento, alterarServicoAgendamentoApi, consultarAlteracaoServicoApi, consultarLiberacaoAlterarServicoApi } from "./agendamentosApi.js";
 import { auth, db } from "./firebase-config.js";
 import { webhookUrl } from "./config.js";
@@ -29,6 +30,8 @@ let filtroResumoAtivo = "hoje";
 let filtroStatusAtivo = "todos";
 
 let buscaAtual = "";
+let contextoNotificacao = null;
+let idNotificacaoPendente = lerIdNotificacao(window.location.search);
 let dataFiltroAtual = "";
 
 let carregamentoEmAndamento = false;
@@ -589,8 +592,8 @@ async function carregarAgendamentos() {
       const dadosCliente = clientesPorId.get(clienteId) || {};
 
       return {
-        id: documento.id,
         ...dadosAgendamento,
+        id: documento.id,
 
         clienteId: clienteId || dadosAgendamento.clienteId || "",
 
@@ -623,7 +626,7 @@ async function carregarAgendamentos() {
     ordenarAgendamentos();
     atualizarResumo();
     atualizarContadoresFiltros();
-    aplicarFiltros();
+    if (!abrirContextoNotificacao()) aplicarFiltros();
   } catch (error) {
     console.error("Erro ao carregar agendamentos:", error);
 
@@ -772,6 +775,44 @@ function selecionarFiltroResumo(filtro) {
   atualizarEstadoFiltrosStatus();
   aplicarFiltros();
 }
+function atualizarAvisoNotificacao(mensagem = "") {
+  const aviso = document.getElementById("admin-notificacao-contexto");
+  if (!aviso) return;
+  aviso.textContent = mensagem;
+  aviso.hidden = !mensagem;
+}
+
+function limparContextoNotificacao() {
+  contextoNotificacao = null;
+  atualizarAvisoNotificacao();
+}
+
+function abrirContextoNotificacao() {
+  if (!idNotificacaoPendente) return false;
+  const id = idNotificacaoPendente;
+  idNotificacaoPendente = null;
+  const contexto = resolverContextoNotificacao(todosAgendamentos, id, obterGrupoStatus, obterClienteId);
+  if (!contexto) {
+    atualizarAvisoNotificacao("O agendamento desta notificação não foi encontrado. Ele pode ter sido removido.");
+    return false;
+  }
+  contextoNotificacao = contexto;
+  filtroResumoAtivo = null;
+  filtroStatusAtivo = contexto.status;
+  buscaAtual = obterNomeCliente(contexto.alvo);
+  dataFiltroAtual = "";
+  elements.searchInput.value = buscaAtual;
+  elements.dateFilter.value = "";
+  atualizarAvisoNotificacao(contexto.clienteId
+    ? "Agendamentos desta cliente. Altere a busca ou limpe os filtros para sair."
+    : "Agendamento da notificação sem cliente vinculada.");
+  atualizarEstadoCardsResumo();
+  atualizarEstadoFiltrosStatus();
+  aplicarFiltros();
+  abrirModal(id);
+  return true;
+}
+
 function aplicarFiltros() {
   const buscaNormalizada = normalizarTexto(buscaAtual);
 
@@ -825,8 +866,9 @@ function aplicarFiltros() {
             ${obterHorario(agendamento)}
           `);
 
-    const combinaBusca =
-      !buscaNormalizada || textoPesquisavel.includes(buscaNormalizada);
+    const combinaBusca = contextoNotificacao
+      ? pertenceAoContexto(agendamento, contextoNotificacao, obterClienteId)
+      : !buscaNormalizada || textoPesquisavel.includes(buscaNormalizada);
 
     return combinaResumo && combinaStatus && combinaData && combinaBusca;
   });
@@ -1114,6 +1156,13 @@ function renderizarLista() {
   elements.list.innerHTML = agendamentosFiltrados
     .map(criarCardAgendamento)
     .join("");
+
+  if (contextoNotificacao) {
+    // Usa o botão já existente para localizar o card, sem interpolar o ID em seletor CSS.
+    const alvo = [...elements.list.querySelectorAll("[data-action=\"detalhes\"]")]
+      .find(botao => botao.dataset.id === contextoNotificacao.alvo.id);
+    if (alvo) alvo.closest("article")?.classList.add("admin-card-notificacao");
+  }
 }
 
 /* ============================================================
@@ -2228,12 +2277,14 @@ function configurarEventos() {
   elements.searchForm?.addEventListener("submit", (event) => {
     event.preventDefault();
 
+    limparContextoNotificacao();
     buscaAtual = elements.searchInput.value.trim();
 
     aplicarFiltros();
   });
 
   elements.searchInput?.addEventListener("input", () => {
+    limparContextoNotificacao();
     buscaAtual = elements.searchInput.value.trim();
 
     aplicarFiltros();
@@ -2384,6 +2435,7 @@ function configurarEventos() {
 }
 
 function limparFiltros() {
+  limparContextoNotificacao();
   /*
    * O estado inicial da tela passa a ser
    * sempre Agendamentos hoje.

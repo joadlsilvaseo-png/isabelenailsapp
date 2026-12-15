@@ -1,3 +1,4 @@
+import { destinoComAgendamento } from "./adminAgendaNotificacao.mjs";
 import { initializeApp, applicationDefault, getApps } from "firebase-admin/app";
 
 import { getFirestore } from "firebase-admin/firestore";
@@ -178,7 +179,7 @@ async function processarAgendamento(
           evento.tipo,
           evento.titulo,
           evento.mensagem,
-          evento.destino,
+          destinoComAgendamento(evento.destino, atual.id),
         ],
         );
       }

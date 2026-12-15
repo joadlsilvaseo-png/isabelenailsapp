@@ -1,3 +1,4 @@
+import { destinoComAgendamento } from "./adminAgendaNotificacao.mjs";
 import webpush from "web-push";
 import { createHash } from "node:crypto";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
@@ -74,7 +75,7 @@ async function enviarNotificacao(entrega, pool, inicioAgendamento = null) {
   const payload = JSON.stringify({
     title: entrega.titulo,
     body: entrega.mensagem,
-    url: entrega.destino,
+    url: destinoComAgendamento(entrega.destino, entrega.agendamento_id),
     tag: entrega.tipo === "oportunidade_encaixe"
       ? `assistente-${entrega.id}`
       : TIPOS_LEMBRETE.has(entrega.tipo)
