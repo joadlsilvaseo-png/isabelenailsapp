@@ -1,6 +1,14 @@
 const AGENDA_INICIO_ISO = "2026-11-01";
 // Abertura pública de dezembro autorizada em 04/11/2026; compartilha a regra com frontend e API.
 export const AGENDA_DEZEMBRO_2026_ABERTA = true;
+// Autorização especial: período de janeiro, sem modificar o expediente semanal.
+export const AGENDA_JANEIRO_2027 = Object.freeze({ abertura: "2026-12-15", inicio: "2027-01-18", fim: "2027-01-31" });
+
+export function dataPublica2027Permitida(dataIso) {
+  if (!partesDataISO(dataIso)) return false;
+  if (!dataIso.startsWith("2027-")) return true;
+  return dataIso >= AGENDA_JANEIRO_2027.inicio && dataIso <= AGENDA_JANEIRO_2027.fim;
+}
 
 function partesDataISO(dataIso) {
   if (typeof dataIso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return null;
@@ -36,6 +44,9 @@ export function obterJanelaAgendamento(agora = new Date()) {
   // Com a chave falsa, a janela atual continua absolutamente inalterada.
   if (AGENDA_DEZEMBRO_2026_ABERTA && hoje >= "2026-11-01"
       && hoje <= "2026-12-31" && fim < "2026-12-31") fim = "2026-12-31";
+  // A partir da abertura, apresentar janeiro inteiro dentro do período autorizado.
+  // Durante janeiro, não ampliar para fevereiro sem nova autorização.
+  if (hoje >= AGENDA_JANEIRO_2027.abertura && hoje <= AGENDA_JANEIRO_2027.fim) fim = AGENDA_JANEIRO_2027.fim;
   return {
     inicio: hoje < AGENDA_INICIO_ISO ? AGENDA_INICIO_ISO : hoje,
     fim,
@@ -83,6 +94,9 @@ export function validarDataNaJanela(dataIso, agora = new Date()) {
   if (!partes) return { valido: false, motivo: "Data inexistente" };
   const janela = obterJanelaAgendamento(agora);
   if (dataIso < janela.inicio || dataIso > janela.fim) return { valido: false, motivo: "Data fora da janela de agendamento" };
+  if (!dataPublica2027Permitida(dataIso) || (partes.ano === 2027 && obterHojeSaoPaulo(agora) < AGENDA_JANEIRO_2027.abertura)) {
+    return { valido: false, motivo: "Agenda de 2027 indisponível para esta data" };
+  }
   if (partes.ano === 2026 && partes.mes === 12) {
     if (!AGENDA_DEZEMBRO_2026_ABERTA) {
       return { valido: false, motivo: "Agenda de dezembro ainda não disponível" };
