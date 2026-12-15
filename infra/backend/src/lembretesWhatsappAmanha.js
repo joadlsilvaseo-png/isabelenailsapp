@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 /** Consulta e confirmacao MANUAL de lembretes pelo WhatsApp Business.
  * Nao chama WhatsApp, nao envia mensagens e nao altera agendamentos/PIX.
  */
@@ -152,8 +153,8 @@ export async function atenderLembretesWhatsappAmanha(req, res, pool, dependencie
     const verificar = dependencies.verificarUsuario ||
       (await import("./pushSubscriptions.js")).verificarUsuario;
     uid = await verificar(req);
-  } catch {
-    responder(res, 401, { erro: "Não autenticado." });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Não autenticado.");
     return;
   }
   try {

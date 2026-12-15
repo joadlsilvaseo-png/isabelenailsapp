@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import {
   ambienteMercadoPagoAtual,
   consultarPedidoPixComLock,
@@ -43,8 +44,8 @@ export async function consultarStatusPagamentoPix(req, res, pool, dependencias =
 
   try {
     uid = await autenticar(req);
-  } catch {
-    responder(res, 401, { erro: "Nao autenticado" });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Nao autenticado");
     return;
   }
 

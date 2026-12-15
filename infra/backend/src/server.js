@@ -1,3 +1,4 @@
+import { atenderSaudeProntidao } from "./saudeProntidao.js";
 import http from "node:http";
 import pg from "pg";
 import { registrarInscricaoPush } from "./pushSubscriptions.js";
@@ -212,6 +213,11 @@ const server = http.createServer(async (req, res) => {
     new URL(req.url, "http://localhost").pathname === "/pix/webhook"
   ) {
     await atenderWebhookPix(req, res, pool);
+    return;
+  }
+
+  if (req.method === "GET" && req.url === "/health/ready") {
+    await atenderSaudeProntidao(res, pool);
     return;
   }
 

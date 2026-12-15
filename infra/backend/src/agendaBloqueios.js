@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { validarDataGerenciavel, listarSlotsGerenciaveis } from "./agendamentoRegras.mjs";
 import { verificarUsuario } from "./pushSubscriptions.js";
 import { DURACAO_BLOQUEIO_MINUTOS, planejarAlteracaoBloqueios, ConflitoBloqueio } from "./agendaBloqueiosGrade.mjs";
@@ -336,7 +337,7 @@ export async function atenderGerenciarCalendario(req, res, pool, dependencies = 
   }
   let uid;
   try { uid = await (dependencies.verificarUsuario || verificarUsuario)(req); }
-  catch { resposta(res, 401, { erro: "Não autenticado" }); return; }
+  catch (falhaAuth) { responderFalhaAutenticacao(resposta, res, falhaAuth, "Não autenticado"); return; }
   try {
     const db = dependencies.firestore || await obterFirestore();
     if (!(await conferirAdmin(db, uid))) {

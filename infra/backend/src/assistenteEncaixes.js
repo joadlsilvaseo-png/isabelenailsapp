@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { analisarLacunasDoDia, paraMinutos } from "./assistenteEncaixesGrade.mjs";
@@ -148,7 +149,7 @@ function responder(res, status, dados) {
 export async function atenderAssistenteEncaixes(req, res, pool, dependencies = {}) {
   let uid;
   try { uid = await (dependencies.verificarUsuario || verificarUsuario)(req); }
-  catch { responder(res, 401, { erro: "Faça login para acessar o assistente." }); return; }
+  catch (falhaAuth) { responderFalhaAutenticacao(responder, res, falhaAuth, "Faça login para acessar o assistente."); return; }
 
   try {
     const db = dependencies.db || firestoreAssistente();

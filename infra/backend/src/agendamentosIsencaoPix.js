@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { createHash, randomUUID } from "node:crypto";
 import { autorizarCriacaoNovoCalendar } from "./googleCalendarNewBookingAuth.js";
 import { validarHorarioPix } from "./pixDisponibilidade.js";
@@ -648,7 +649,7 @@ export async function atenderAgendamentoIsencao(req, res, pool, dependencies = {
     const verificar = dependencies.verificarUsuario || (await import("./pushSubscriptions.js")).verificarUsuario;
     uid = await verificar(req);
   }
-  catch { responder(res, 401, { erro: "Não autenticado" }); return; }
+  catch (falhaAuth) { responderFalhaAutenticacao(responder, res, falhaAuth, "Não autenticado"); return; }
 
   const db = dependencies.firestore || await bancoPadrao();
   const caminho = new URL(req.url, "http://localhost").pathname;

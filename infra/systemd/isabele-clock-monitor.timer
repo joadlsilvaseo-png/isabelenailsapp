@@ -1,0 +1,11 @@
+[Unit]
+Description=Verifica sincronização do relógio a cada minuto
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+Unit=isabele-clock-monitor.service
+
+[Install]
+WantedBy=timers.target

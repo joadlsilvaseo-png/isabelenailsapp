@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { verificarUsuario } from "./pushSubscriptions.js";
 
 export const FILTRO_VISIBILIDADE_CENTRAL = `
@@ -20,10 +21,8 @@ export async function atenderCentralNotificacoes(req, res, pool, dependencias = 
 
   try {
     uid = await (dependencias.verificarUsuario || verificarUsuario)(req);
-  } catch {
-    responder(res, 401, {
-      erro: "Usuario nao autenticado",
-    });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Usuario nao autenticado");
     return;
   }
 

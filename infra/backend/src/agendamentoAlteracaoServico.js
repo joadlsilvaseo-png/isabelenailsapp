@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { randomUUID } from "node:crypto";
 import { verificarUsuario } from "./pushSubscriptions.js";
 import { obterDuracaoAgendamentoPix, encontrarConflitoAgendamentoPix } from "./pixDocumentoAgendamento.js";
@@ -599,7 +600,7 @@ async function processarOperacao(pool, operationId, dependencies = {}) {
 export async function atenderAlteracaoServico(req, res, pool, dependencies = {}) {
   let uid;
   try { uid = await (dependencies.verificarUsuario || verificarUsuario)(req); }
-  catch { responder(res, 401, { erro: "Não autenticado." }); return; }
+  catch (falhaAuth) { responderFalhaAutenticacao(responder, res, falhaAuth, "Não autenticado."); return; }
   const db = dependencies.firestore || await firestorePadrao();
   if (!(await verificarAdmin(db, uid))) { responder(res, 403, { erro: "Acesso administrativo negado." }); return; }
   const url = new URL(req.url, "http://localhost");
