@@ -147,3 +147,24 @@ test("Assistente limita concorrência e tempo de consultas PIX", async () => {
   assert.match(js, /signal: AbortSignal\.timeout\(12000\)/);
   assert.match(js, /\}, 2\);/);
 });
+
+test("nota de atendimentos extraordinários fica visível apenas quando há extras", async () => {
+  const js = await read("assistenteGestaoUI.js");
+  const html = await read("principal.html");
+  const detalhe = await read("admin-assistente.html");
+  assert.match(html, /data-ig-resumo-extra hidden/);
+  assert.match(detalhe, /data-ig-semana-extra hidden/);
+  const inicio = js.indexOf("function mostrarExtraordinariosSemana(");
+  const fim = js.indexOf("function semanaDados(", inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const nota = { textContent: "", hidden: true };
+  const mostrar = runInNewContext(js.slice(inicio, fim) + "\nmostrarExtraordinariosSemana", { $: () => nota });
+  mostrar({}, "", { atual: { extraordinarios: 5 }, anterior: { extraordinarios: 1 } });
+  assert.equal(nota.hidden, false);
+  assert.equal(nota.textContent, "+5 atendimentos extraordinários nesta semana · +1 atendimento extraordinário na semana passada");
+  mostrar({}, "", { atual: { extraordinarios: 0 }, anterior: { extraordinarios: 0 } });
+  assert.equal(nota.hidden, true);
+  assert.equal(nota.textContent, "");
+  assert.match(js, /mostrarExtraordinariosSemana\(root, "\[data-ig-resumo-extra\]", semana\)/);
+  assert.match(js, /mostrarExtraordinariosSemana\(root, "\[data-ig-semana-extra\]", semana\)/);
+});

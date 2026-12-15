@@ -219,6 +219,8 @@ function montarRadar(agendamentos, clientes, hoje) {
 function montarSemana(agendamentos, hoje) {
   // Meta da semana de trabalho: terça-feira a sábado. Domingo e segunda
   // preservam o balanço da última semana encerrada até a próxima terça.
+  // Conclusões extraordinárias no domingo/segunda imediatamente anteriores
+  // pertencem à semana da terça seguinte, sem duplicar a semana encerrada.
   // "hoje" já vem de obterHojeSaoPaulo, evitando mudanças por fuso do navegador.
   const diaSemana = new Date(hoje + "T12:00:00Z").getUTCDay();
   const diasDesdeTerca = (diaSemana + 5) % 7;
@@ -229,7 +231,10 @@ function montarSemana(agendamentos, hoje) {
   const anteriorFim = adicionarDiasISO(anteriorInicio, 4);
   const calcular = (inicio, fim) => {
     const doPeriodo = agendamentos.filter((a) => a.data >= inicio && a.data <= fim);
-    const concluidos = doPeriodo.filter((a) => a.status === "concluido");
+    const inicioExtra = adicionarDiasISO(inicio, -2);
+    const extraordinarios = agendamentos.filter((a) =>
+      a.status === "concluido" && a.data >= inicioExtra && a.data < inicio);
+    const concluidos = [...doPeriodo.filter((a) => a.status === "concluido"), ...extraordinarios];
     const cancelados = doPeriodo.filter((a) => a.status === "cancelado");
     const valoresInformados = concluidos.every((a) => a.valor !== null);
     const receita = valoresInformados
@@ -239,13 +244,14 @@ function montarSemana(agendamentos, hoje) {
       if (a.servico) servicos.set(a.servico, (servicos.get(a.servico) || 0) + 1);
     }
     const maisFrequente = [...servicos].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-    return { concluidos: concluidos.length, cancelados: cancelados.length, receitaEstimada: receita, maisFrequente };
+    return { concluidos: concluidos.length, extraordinarios: extraordinarios.length,
+      cancelados: cancelados.length, receitaEstimada: receita, maisFrequente };
   };
   return {
     atual: calcular(atualInicio, atualFim),
     anterior: calcular(anteriorInicio, anteriorFim),
     atualInicio, atualFim, anteriorInicio, anteriorFim, hoje,
-    periodo: "semana de trabalho (terça a sábado)",
+    periodo: "semana de trabalho (terça a sábado, incluindo conclusões extraordinárias)",
   };
 }
 

@@ -98,13 +98,14 @@
         </section>
         <section id="ig-semana" class="ig-secao" aria-labelledby="ig-semana-titulo">
           <h3 id="ig-semana-titulo">Análise semanal</h3>
-          <p class="ig-secao-subtitulo">Progresso da semana atual em relação à semana passada completa (terça a sábado).</p>
+          <p class="ig-secao-subtitulo">Progresso da semana atual em relação à semana passada completa (terça a sábado, incluindo atendimentos extraordinários concluídos no domingo e na segunda anteriores).</p>
           <div class="ig-semana-grid">
             <div class="ig-semana-item"><span>Semana atual</span><strong data-ig-semana-atual>—</strong></div>
             <div class="ig-semana-item"><span>Semana passada</span><strong data-ig-semana-anterior>—</strong></div>
             <div class="ig-semana-item"><span>Cancelados</span><strong data-ig-semana-cancelamentos>—</strong></div>
           </div>
           <p class="ig-leitura" data-ig-semana-leitura></p>
+          <p class="ig-leitura" data-ig-semana-extra hidden></p>
           <p class="ig-leitura">Serviço mais realizado: <strong data-ig-semana-servico>—</strong></p>
           <p class="ig-nota" data-ig-semana-valor></p>
         </section>
@@ -163,7 +164,7 @@
       <p class="assistente-rodape">As sugestões são consultivas e podem mudar com os agendamentos. Confira o dia no calendário antes de fechar qualquer intervalo.</p>
     </main>
   </div>
-  <script type="module" src="./admin-assistente.js?v=7"></script>
+  <script type="module" src="./admin-assistente.js?v=8"></script>
   <script src="./admin-bottom-nav.js?v=1" defer></script>
 </body>
 </html>
