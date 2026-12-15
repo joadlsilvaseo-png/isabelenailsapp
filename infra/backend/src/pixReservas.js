@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { randomUUID } from "node:crypto";
 import {
   initializeApp,
@@ -186,8 +187,8 @@ export async function criarReservaPix(req, res, pool) {
 
   try {
     uid = await verificarUsuario(req);
-  } catch {
-    responder(res, 401, { erro: "Nao autenticado" });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Nao autenticado");
     return;
   }
 

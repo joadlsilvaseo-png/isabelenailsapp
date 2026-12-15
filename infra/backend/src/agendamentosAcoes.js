@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import {
   initializeApp,
   applicationDefault,
@@ -102,8 +103,8 @@ export async function atenderAcaoAgendamento(req, res, pool) {
 
   try {
     uid = await verificarUsuario(req);
-  } catch {
-    responder(res, 401, { erro: "Nao autenticado" });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Nao autenticado");
     return;
   }
 

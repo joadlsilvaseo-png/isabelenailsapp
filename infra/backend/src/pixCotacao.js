@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { initializeApp, applicationDefault, getApps } from "firebase-admin/app";
 
 import { getFirestore } from "firebase-admin/firestore";
@@ -40,10 +41,8 @@ export async function cotarSinalPix(req, res, pool) {
   try {
     // Somente clientes autenticados podem consultar.
     await verificarUsuario(req);
-  } catch {
-    responder(res, 401, {
-      erro: "Usuario nao autenticado",
-    });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Usuario nao autenticado");
     return;
   }
 

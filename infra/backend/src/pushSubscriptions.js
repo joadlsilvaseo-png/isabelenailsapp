@@ -1,12 +1,5 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-
-const PROJECT_ID = "isabele-nails-app";
-
-const firebasePublicKeys = createRemoteJWKSet(
-  new URL(
-    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
-  ),
-);
+import { verificarUsuario, responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
+export { verificarUsuario };
 
 function responder(res, status, dados) {
   res.writeHead(status, {
@@ -16,47 +9,13 @@ function responder(res, status, dados) {
   res.end(JSON.stringify(dados));
 }
 
-export async function verificarUsuario(req) {
-  const authorization = req.headers.authorization || "";
-
-  if (!authorization.startsWith("Bearer ") || authorization.length > 6000) {
-    throw new Error("Token ausente ou invalido");
-  }
-
-  const token = authorization.slice(7);
-
-  const { payload } = await jwtVerify(token, firebasePublicKeys, {
-    issuer: `https://securetoken.google.com/${PROJECT_ID}`,
-    audience: PROJECT_ID,
-    algorithms: ["RS256"],
-  });
-
-  const agora = Math.floor(Date.now() / 1000);
-
-  if (
-    typeof payload.sub !== "string" ||
-    !payload.sub ||
-    payload.sub.length > 128 ||
-    typeof payload.iat !== "number" ||
-    payload.iat > agora ||
-    typeof payload.auth_time !== "number" ||
-    payload.auth_time > agora
-  ) {
-    throw new Error("Identidade invalida");
-  }
-
-  return payload.sub;
-}
-
 export async function registrarInscricaoPush(req, res, pool) {
   let firebaseUid;
 
   try {
     firebaseUid = await verificarUsuario(req);
-  } catch (erro) {
-    responder(res, 401, {
-      erro: "Usuario nao autenticado",
-    });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Usuario nao autenticado");
     return;
   }
 

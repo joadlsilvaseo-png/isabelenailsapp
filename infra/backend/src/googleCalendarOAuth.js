@@ -1,3 +1,4 @@
+import { statusFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 /**
  * OAuth Google Calendar: autorizacao e verificacao SOMENTE LEITURA.
  * Nao substitui o Apps Script ou os motores de reserva nesta fase.
@@ -251,7 +252,10 @@ async function autorizarAdmin(req, dependencies) {
   let uid;
   try {
     uid = await (dependencies.verificarUsuario || verificarUsuario)(req);
-  } catch {
+  } catch (falhaAuth) {
+    if (statusFalhaAutenticacao(falhaAuth) === 503) {
+      throw erro("AUTENTICACAO_INDISPONIVEL", "Autenticacao temporariamente indisponivel.", 503);
+    }
     throw erro("NAO_AUTENTICADO", "Acesso nao autenticado.", 401);
   }
   const firestore = dependencies.firestore || await obterFirestore();

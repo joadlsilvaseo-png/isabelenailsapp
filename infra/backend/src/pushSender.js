@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import webpush from "web-push";
 import { verificarUsuario } from "./pushSubscriptions.js";
 
@@ -41,10 +42,8 @@ export async function enviarTestePush(req, res, pool) {
 
   try {
     uid = await verificarUsuario(req);
-  } catch {
-    responder(res, 401, {
-      erro: "Usuario nao autenticado",
-    });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Usuario nao autenticado");
     return;
   }
 

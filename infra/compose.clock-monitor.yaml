@@ -1,0 +1,7 @@
+# Overlay adicional ao Compose efetivo, nunca substituir overlays de produção.
+services:
+  api:
+    environment:
+      CLOCK_MONITOR_STATUS_FILE: /run/isabele-clock-monitor/status.json
+    volumes:
+      - /var/lib/isabele-clock-monitor:/run/isabele-clock-monitor:ro

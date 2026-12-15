@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { validarDataNaJanela } from "./agendamentoRegras.mjs";
 import { verificarUsuario } from "./pushSubscriptions.js";
 
@@ -120,8 +121,8 @@ export async function consultarDisponibilidadePix(req, res, pool, dependencies =
   let uid;
   try {
     uid = await (dependencies.verificarUsuario || verificarUsuario)(req);
-  } catch {
-    responder(res, 401, { erro: "Não autenticado" });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Não autenticado");
     return;
   }
 

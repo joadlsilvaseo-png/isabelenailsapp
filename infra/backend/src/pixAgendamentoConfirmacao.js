@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 function responder(res, status, dados) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(JSON.stringify(dados));
@@ -14,8 +15,8 @@ export async function atenderConfirmacaoAgendamentoPix(req, res, pool, dependenc
   let uid;
   try {
     uid = await (dependencias.verificarUsuario || (await import("./pushSubscriptions.js")).verificarUsuario)(req);
-  } catch {
-    responder(res, 401, { erro: "Nao autenticado" });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Nao autenticado");
     return;
   }
   try {

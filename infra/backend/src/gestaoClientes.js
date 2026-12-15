@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
 const LIMITE_PADRAO = 20;
 const LIMITE_MAXIMO = 50;
@@ -446,8 +447,8 @@ export async function atenderGestaoClientes(req, res, pool, dependencies = {}) {
       dependencies.verificarUsuario ||
       (await import("./pushSubscriptions.js")).verificarUsuario;
     adminUid = await verificar(req);
-  } catch {
-    responder(res, 401, { erro: "Não autenticado." });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Não autenticado.");
     return;
   }
   try {

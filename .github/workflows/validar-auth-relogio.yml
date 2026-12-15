@@ -1,0 +1,29 @@
+name: Validar autenticacao e relogio
+on:
+  pull_request:
+    paths:
+      - "infra/backend/**"
+      - "infra/scripts/*clock-monitor*"
+      - "infra/systemd/isabele-clock-monitor.*"
+      - "infra/compose.clock-monitor.yaml"
+      - ".github/workflows/validar-auth-relogio.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/backend/**"
+      - "infra/scripts/*clock-monitor*"
+      - "infra/systemd/isabele-clock-monitor.*"
+      - "infra/compose.clock-monitor.yaml"
+      - ".github/workflows/validar-auth-relogio.yml"
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix infra/backend
+      - run: node --test infra/backend/test/firebaseAuthDiagnostics.test.js
+      - run: python3 infra/scripts/clock-monitor.test.py
+      - run: python3 -m py_compile infra/scripts/isabele-clock-monitor.py

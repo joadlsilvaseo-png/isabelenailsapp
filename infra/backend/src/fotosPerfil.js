@@ -1,3 +1,4 @@
+import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import sharp from "sharp";
 import { verificarUsuario } from "./pushSubscriptions.js";
 
@@ -162,8 +163,8 @@ export async function atenderFotosPerfil(req, res, pool, dependencies = {}) {
 
   try {
     uid = await (dependencies.verificarUsuario || verificarUsuario)(req);
-  } catch {
-    responder(res, 401, { erro: "Usuário não autenticado." });
+  } catch (falhaAuth) {
+    responderFalhaAutenticacao(responder, res, falhaAuth, "Usuário não autenticado.");
     return;
   }
 
