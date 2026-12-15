@@ -1,9 +1,9 @@
 /** Assistente Isabele: somente leitura após autenticação administrativa. */
 import { auth, db } from "./firebase-config.js";
 import { getDocs, collection } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
-import { obterHojeSaoPaulo, obterJanelasAtendimento, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.1.0";
+import { obterHojeSaoPaulo, obterJanelasAtendimento, obterJanelaAgendamento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
 import { consultasLimitadas } from "./agendaConsultasLimitadas.mjs?v=1";
-import { prepararPeriodoOcupacaoMensal, agruparDatasOcupacao, calcularOcupacaoMensal } from "./assistenteOcupacaoMensal.mjs?v=1";
+import { prepararPeriodoOcupacaoMensal, agruparDatasOcupacao, calcularOcupacaoMensal } from "./assistenteOcupacaoMensal.mjs?v=2";
 import { montarVisaoGestao, formatarDuracao, formatarDataBR, mensagemRetorno, linkWhatsApp } from "./assistenteGestaoCore.mjs?v=4";
 
 const $ = (root, seletor) => root.querySelector(seletor);

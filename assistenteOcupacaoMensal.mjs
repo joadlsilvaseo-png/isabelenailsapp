@@ -3,7 +3,7 @@
  * Sem escrita de agenda; usa exclusivamente as janelas oficiais e bloqueios
  * retornados pela consulta agrupada existente da disponibilidade.
  */
-import { obterJanelasAtendimento } from "./infra/backend/src/agendamentoRegras.mjs";
+import { obterJanelasAtendimento } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
 
 const STATUS_OCUPADOS = new Set(["agendado", "confirmado", "reagendado", "concluido", "realizado"]);
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;

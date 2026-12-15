@@ -1,7 +1,7 @@
 const AGENDA_INICIO_ISO = "2026-11-01";
 // Abertura pública de dezembro autorizada em 04/11/2026; compartilha a regra com frontend e API.
 export const AGENDA_DEZEMBRO_2026_ABERTA = true;
-// Autorização especial: período de janeiro, sem modificar o expediente semanal.
+// Autorização especial: período de janeiro, mantendo o expediente semanal como padrão.
 export const AGENDA_JANEIRO_2027 = Object.freeze({ abertura: "2026-12-15", inicio: "2027-01-18", fim: "2027-01-31" });
 
 export function dataPublica2027Permitida(dataIso) {
@@ -140,6 +140,18 @@ export function obterExpedienteEspecialDezembro2026(dataIso) {
   return null; // Dias restantes até 13/12: regras semanais originais.
 }
 
+// Exceção autorizada somente para as quatro datas públicas de janeiro/2027.
+// Não altera o horário padrão de terça/quarta, nem a janela pública de reservas.
+const DATAS_EXPEDIENTE_JANEIRO_2027 = new Set([
+  "2027-01-19", "2027-01-20", "2027-01-26", "2027-01-27",
+]);
+export function obterExpedienteEspecial(dataIso) {
+  if (DATAS_EXPEDIENTE_JANEIRO_2027.has(dataIso)) {
+    return { aberto: true, inicioMinuto: 540, encerramentoMinuto: 1080 };
+  }
+  return obterExpedienteEspecialDezembro2026(dataIso);
+}
+
 function normalizarServico(valor) {
   return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -202,7 +214,7 @@ export function obterJanelasAtendimentoSemanal(diaSemana) {
 export function obterJanelasAtendimento(dataIso) {
   const partes = partesDataISO(dataIso);
   if (!partes) return [];
-  const especial = obterExpedienteEspecialDezembro2026(dataIso);
+  const especial = obterExpedienteEspecial(dataIso);
   if (especial) return especial.aberto
     ? (especial.janelas ?? [{ inicioMinuto: especial.inicioMinuto, encerramentoMinuto: especial.encerramentoMinuto }])
     : [];
@@ -227,7 +239,7 @@ export function validarHorarioEspecial(dataIso, horario, duracao, opcoes = {}) {
   const duracaoMinutos = Number(duracao);
   if (!Number.isInteger(duracaoMinutos) || duracaoMinutos <= 0 || duracaoMinutos > 600
       || inicioMinuto % RESOLUCAO_GRADE_MINUTOS !== 0) return false;
-  const especial = obterExpedienteEspecialDezembro2026(dataIso);
+  const especial = obterExpedienteEspecial(dataIso);
   if (especial) {
     if (!especial.aberto) return false;
     // Apenas em 16/12, liberar inícios de manhã às 09h, 10h e 11h.
@@ -251,7 +263,7 @@ export function listarSlotsGerenciaveis(dataIso, agora = new Date()) {
   const validacao = validarDataGerenciavel(dataIso, agora);
   if (!validacao.valido) return [];
   const dia = validacao.diaSemana;
-  const especial = obterExpedienteEspecialDezembro2026(dataIso);
+  const especial = obterExpedienteEspecial(dataIso);
   if (especial && !especial.aberto) return [];
   if (!especial && (dia === 0 || dia === 1)) return [];
   const limites = {

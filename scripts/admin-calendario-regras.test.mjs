@@ -111,3 +111,17 @@ test("PWA atualizado negocia cutover no backend e nao duplica GAS em reagendamen
   assert.match(html,/agendamento\.js\?v=\d+(?:\.\d+)+/);
   assert.ok(Number(worker.match(/const CACHE_VERSION = "v(\d+)"/)?.[1]) >= 44);
 });
+
+test("janeiro: grade administrativa contínua e duração máxima até 18h nas quatro datas", () => {
+  const agora = new Date("2026-12-15T15:00:00Z");
+  for (const data of ["2027-01-19", "2027-01-20", "2027-01-26", "2027-01-27"]) {
+    const slots = listarSlotsGerenciaveis(data, agora);
+    assert.equal(slots.length, 36);
+    for (const [hora, limite] of [["09:00",540],["12:30",330],["13:45",255],["16:30",90],["17:00",60],["17:45",15]]) {
+      assert.ok(slots.includes(inicio(hora)));
+      assert.equal(obterRegraVisualDoIntervalo(data,inicio(hora)).duracoesPermitidas.length,limite);
+    }
+    assert.equal(tipo(data,inicio("18:00")),"sem-inicio");
+    assert.ok(!slots.includes(inicio("18:00")));
+  }
+});

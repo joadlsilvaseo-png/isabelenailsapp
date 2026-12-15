@@ -1,4 +1,4 @@
-import { validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026 } from "./agendamentoRegras.mjs";
+import { validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecial } from "./agendamentoRegras.mjs";
 import { atendimentosConflitamComBuffer } from "./agendaBuffer.mjs";
 function horarioInvalido(motivo) {
   return { valido: false, motivo };
@@ -46,7 +46,7 @@ export function validarHorarioPix(dataIso, horario, duracao, agora = new Date(),
   const gradeValida = inicio % 15 === 0;
   const diaSemana = data.getUTCDay();
 
-  const especial = obterExpedienteEspecialDezembro2026(dataIso);
+  const especial = obterExpedienteEspecial(dataIso);
   // Datas fechadas permanecem indisponíveis, inclusive domingos e feriados.
   if (especial && !especial.aberto) return horarioInvalido("Dia sem atendimento");
   if (!especial && (diaSemana === 0 || diaSemana === 1)) {

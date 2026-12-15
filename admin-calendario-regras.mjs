@@ -1,4 +1,4 @@
-import { validarHorarioEspecial, obterExpedienteEspecialDezembro2026 } from "./infra/backend/src/agendamentoRegras.mjs";
+import { validarHorarioEspecial, obterExpedienteEspecial } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
 import { obterLimitesAtendimentoSemanal } from "./agendamentoDisponibilidade.js";
 
 /**
@@ -22,7 +22,7 @@ export function obterRegraVisualDoIntervalo(dataIso, inicioMinuto) {
   }
 
   const diaSemana = data.getUTCDay();
-  const especial = obterExpedienteEspecialDezembro2026(dataIso);
+  const especial = obterExpedienteEspecial(dataIso);
   if (especial && !especial.aberto || !especial && (diaSemana === 0 || diaSemana === 1)) {
     return { tipo: "sem-inicio", detalhe: "Dia sem atendimento ao público." };
   }

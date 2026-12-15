@@ -1,8 +1,8 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
-import { obterMesesGerenciaveis, listarSlotsGerenciaveis, obterExpedienteEspecialDezembro2026 } from "./infra/backend/src/agendamentoRegras.mjs?v=2.3.1";
-import { obterRegraVisualDoIntervalo } from "./admin-calendario-regras.mjs?v=2.2.1";
+import { obterMesesGerenciaveis, listarSlotsGerenciaveis, obterExpedienteEspecial } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
+import { obterRegraVisualDoIntervalo } from "./admin-calendario-regras.mjs?v=2.2.2";
 import {
   alternarIntervalo,
   agruparIntervalos,
@@ -301,7 +301,7 @@ function renderizarDatas() {
   while (cursor <= fim) {
     const dia = cursor.getUTCDay();
     const data = cursor.toISOString().slice(0, 10);
-    const especial = obterExpedienteEspecialDezembro2026(data);
+    const especial = obterExpedienteEspecial(data);
     if ((especial ? especial.aberto : dia >= 2 && dia <= 6)
         && listarSlotsGerenciaveis(data).length) datas.push({ data, dia, cursor: new Date(cursor) });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
