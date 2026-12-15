@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adicionarMesCalendario, obterJanelaAgendamento, obterMesesGerenciaveis, validarDataGerenciavel, validarDataNaJanela, validarHorarioEspecial, listarSlotsGerenciaveis } from "../infra/backend/src/agendamentoRegras.mjs";
+import { adicionarMesCalendario, obterJanelaAgendamento, obterMesesGerenciaveis, validarDataGerenciavel, validarDataNaJanela, validarHorarioEspecial, listarSlotsGerenciaveis, obterJanelasAtendimento, obterExpedienteEspecial } from "../infra/backend/src/agendamentoRegras.mjs";
 
 const dataDoDia = (diaSemana, referencia = "2026-11-01") => {
   const data = new Date(`${referencia}T12:00:00Z`);
@@ -206,10 +206,43 @@ test("novo agendamento e reagendamento compartilham o filtro visual de 2027", as
   assert.match(frontend, /async function renderizarHorarios\(dataIso, servicoDuracao, reagendarId/);
   assert.match(frontend, /if \(!dataPermitidaNoCalendarioFront\(dataIso\)\)/);
   assert.match(frontend, /Agenda ainda não disponível/);
-  assert.match(html, /src="agendamento\.js\?v=2\.12\.5"/);
+  assert.match(html, /src="agendamento\.js\?v=2\.12\.6"/);
   assert.match(frontend, /agendaAno2027Front\.mjs\?v=4/);
-  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.4\.0/);
+  assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.5\.0/);
   assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);
   const cacheVersion = worker.match(/const CACHE_VERSION = "v(\d+)"/);
   assert.ok(cacheVersion && Number(cacheVersion[1]) >= 48, "cache deve incluir a atualização do filtro visual de 2027");
+});
+
+test("janeiro 19, 20, 26 e 27: expediente contínuo das 09h às 18h, grade 15 e duração real", () => {
+  const agora = new Date("2026-12-15T15:00:00Z");
+  for (const data of ["2027-01-19", "2027-01-20", "2027-01-26", "2027-01-27"]) {
+    assert.deepEqual(obterJanelasAtendimento(data), [{ inicioMinuto: 540, encerramentoMinuto: 1080 }]);
+    assert.deepEqual(listarSlotsGerenciaveis(data, agora), Array.from({ length: 36 }, (_, i) => 540 + 15 * i));
+    for (let inicio = 540; inicio < 1080; inicio += 15) {
+      const hora = String(Math.floor(inicio / 60)).padStart(2, "0") + ":" + String(inicio % 60).padStart(2, "0");
+      const limite = 1080 - inicio;
+      for (const [duracao, esperado] of [[limite, true], [limite + 1, false]]) {
+        assert.equal(validarHorarioEspecial(data, hora, duracao), esperado, data + " " + hora);
+        assert.equal(validarHorarioPix(data, hora, duracao, agora).valido, esperado, data + " " + hora);
+      }
+    }
+    for (const hora of ["08:45", "09:10", "18:00", "18:15"]) {
+      assert.equal(validarHorarioEspecial(data, hora, 15), false);
+      assert.equal(validarHorarioPix(data, hora, 15, agora).valido, false);
+    }
+    assert.equal(validarHorarioPix(data, "12:15", 120, agora).valido, true);
+  }
+});
+test("expediente especial não altera demais dias nem abre datas fora da janela", () => {
+  for (const data of ["2027-01-12", "2027-01-13", "2027-02-02", "2027-02-03", "2027-01-21", "2027-01-22", "2027-01-23", "2027-01-28", "2027-01-29", "2027-01-30"]) {
+    assert.equal(obterExpedienteEspecial(data), null, data);
+  }
+  assert.equal(validarHorarioEspecial("2027-02-02", "09:00", 60), false);
+  assert.equal(validarHorarioEspecial("2027-02-03", "13:00", 60), false);
+  assert.equal(validarHorarioEspecial("2027-01-23", "16:00", 150), true);
+  const agora = new Date("2026-12-15T15:00:00Z");
+  assert.equal(validarHorarioPix("2027-01-12", "14:00", 60, agora).valido, false);
+  assert.equal(validarHorarioPix("2027-02-02", "14:00", 60, agora).valido, false);
+  assert.equal(validarHorarioEspecial("2026-12-16", "09:15", 60), false);
 });

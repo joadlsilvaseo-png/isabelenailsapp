@@ -6,7 +6,7 @@ import { obterIdConsultaDisponibilidadePix } from "./agendamentoPixConsulta.mjs?
 import { criarRastreamentoAgendamento, vincularRastreamentoCheckout } from "./bookingAnalytics.mjs?v=1.1.0";
 import { consultarDisponibilidadePix, consultarDisponibilidadePixPeriodo, reagendarAgendamentoApi, consultarReagendamentoPixConfigApi, consultarReagendamentoPixPagoApi } from "./agendamentosApi.js";
 import { consultarIntervalosDisponibilidade, validarIntervalos, intervaloSobrepoeDisponibilidade, } from "./agendamentoDisponibilidade.js?v=2.2.1";
-import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecialDezembro2026, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.4.0";
+import { obterJanelaAgendamento, validarDataNaJanela, validarHorarioEspecial, obterExpedienteEspecial, validarServicoDezembro2026, obterJanelasAtendimento, AGENDA_DEZEMBRO_2026_ABERTA } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
 import { dataPermitidaNoCalendarioFront } from "./agendaAno2027Front.mjs?v=4";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 import {
@@ -262,7 +262,7 @@ async function carregarSugestoesHorarios({ datas, serviceDuration, serviceInfo, 
   carregarSugestoesHorarios.requisicao = requisicao;
   const atual = () => requisicao === carregarSugestoesHorarios.requisicao;
   try {
-    const { escolherDiasSemana, sugerirHorarios } = await import("./agendaSugestoes.mjs?v=1.1.0");
+    const { escolherDiasSemana, sugerirHorarios } = await import("./agendaSugestoes.mjs?v=1.1.1");
     const hoje = obterHojeSaoPauloParaTela();
     const inicioPeriodo = dataReferencia && dataReferencia > hoje ? dataReferencia : hoje;
     const diasSemana = escolherDiasSemana(datas.map((botao) => botao.dataset.dateIso), inicioPeriodo);
@@ -477,7 +477,7 @@ function gerarCalendarioDias(container) {
   while (cursor <= limite) {
     const dataAtual = new Date(cursor);
     const dataIso = formatarDataIsoLocal(dataAtual);
-    const especial = obterExpedienteEspecialDezembro2026(dataIso);
+    const especial = obterExpedienteEspecial(dataIso);
     // Dezembro mantém sua abertura própria; 2027 só abre após autorização.
     const dezembroBloqueado = dataIso.startsWith("2026-12") && !AGENDA_DEZEMBRO_2026_ABERTA;
     const ano2027Bloqueado = !dataPermitidaNoCalendarioFront(dataIso);
@@ -734,7 +734,7 @@ async function renderizarHorarios(dataIso, servicoDuracao, reagendarId = null, s
     // Os períodos do dia vêm da mesma regra compartilhada com o backend.
     // Não existem mais fechamentos artificiais ou exceções para :15/:45.
     const intervalosIndisponiveis = intervalosOcupados;
-    const especial = obterExpedienteEspecialDezembro2026(dataIso);
+    const especial = obterExpedienteEspecial(dataIso);
     const janelas = obterJanelasAtendimento(dataIso);
     if (!janelas.length) {
       container.textContent = "Não há expediente nesta data.";

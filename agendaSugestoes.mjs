@@ -2,7 +2,7 @@
  * Motor de sugestões: classifica apenas horários potenciais obtidos do Firestore.
  * Não confirma disponibilidade nem substitui a validação PIX/bloqueios.
  */
-import { obterJanelasAtendimento, validarHorarioEspecial, validarServicoDezembro2026 } from "./infra/backend/src/agendamentoRegras.mjs";
+import { obterJanelasAtendimento, validarHorarioEspecial, validarServicoDezembro2026 } from "./infra/backend/src/agendamentoRegras.mjs?v=2.5.0";
 import { indisponivelComBufferSequencial } from "./infra/backend/src/agendaBuffer.mjs";
 
 const STATUS_ATIVOS = new Set(["agendado", "reagendado", "confirmado"]);
