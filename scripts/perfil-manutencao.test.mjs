@@ -162,3 +162,46 @@ test("Meu Perfil só apresenta o convite Google com histórico concluído", asyn
   assert.match(html, /id="perfil-avaliacao-google" class="avaliacao-google"[^>]*hidden>/);
   assert.match(html, /avaliacoes-google\.css\?v=1/);
 });
+
+test("controle temporário do reagendamento na interface preserva cancelar e WhatsApp", async () => {
+  const js = await readFile(new URL("../meu-perfil.js", import.meta.url), "utf8");
+  const inicio = js.indexOf("function criarCardAtivo(");
+  const fim = js.indexOf("function criarCardHistorico(", inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const flag = js.match(/const EXIBIR_REAGENDAMENTO_CLIENTE = (true|false);/);
+  assert.ok(flag);
+
+  function criarElemento() {
+    return {
+      children: [],
+      dataset: {},
+      style: {},
+      appendChild(el) { this.children.push(el); },
+      setAttribute() {},
+      addEventListener() {},
+    };
+  }
+  const document = { createElement: criarElemento };
+  const window = { location: { href: "" } };
+  const criarCard = (exibir) => new Function(
+    "document", "window", "criarLinkWhatsappAgendamento", "EXIBIR_REAGENDAMENTO_CLIENTE",
+    js.slice(inicio, fim) + "\nreturn criarCardAtivo;"
+  )(document, window, () => "#whatsapp", exibir)({
+    titulo: "Manicure", data: "2026-12-20", horario: "09:00",
+    id: "agendamento-teste", idServico: "servico-teste", status: "agendado",
+  });
+  const obterAcoes = (card) => card.children.find((el) => el.className === "perfil-card-actions");
+  const configurado = obterAcoes(criarCard(flag[1] === "true"));
+  assert.deepEqual(configurado.children[1].children.map((el) => el.textContent),
+    flag[1] === "true" ? ["Reagendar", "Cancelar"] : ["Cancelar"]);
+  const oculto = obterAcoes(criarCard(false));
+  assert.ok(oculto.children[0].className.includes("perfil-button--whatsapp"));
+  assert.deepEqual(oculto.children[1].children.map((el) => el.textContent), ["Cancelar"]);
+  const visivel = obterAcoes(criarCard(true));
+  assert.deepEqual(visivel.children[1].children.map((el) => el.textContent), ["Reagendar", "Cancelar"]);
+  visivel.children[1].children[0].onclick();
+  assert.equal(window.location.href, "agendamento.html?id=servico-teste&reagendar=agendamento-teste");
+  const admin = await readFile(new URL("../admin-agendamentos.js", import.meta.url), "utf8");
+  assert.match(admin, /label: "Reagendar atendimento"/);
+  assert.match(admin, /origem: "admin"/);
+});

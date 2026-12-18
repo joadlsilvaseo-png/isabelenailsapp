@@ -22,6 +22,9 @@ import {
 let containerAtendimentos = null;
 let filtroAtivo = "agendados";
 
+// Pausa temporária do reagendamento pela cliente. Alterar para true quando autorizado.
+const EXIBIR_REAGENDAMENTO_CLIENTE = false;
+
 function limparContainers() {
   if (!containerAtendimentos) return;
 
@@ -607,7 +610,9 @@ function criarCardAtivo({
     }
   });
 
-  secondaryActions.appendChild(rebookButton);
+  if (EXIBIR_REAGENDAMENTO_CLIENTE) {
+    secondaryActions.appendChild(rebookButton);
+  }
   secondaryActions.appendChild(cancelButton);
   actions.appendChild(whatsappButton);
   actions.appendChild(secondaryActions);
