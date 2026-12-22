@@ -29,6 +29,7 @@ import { atenderAlteracaoServico, iniciarWorkerAlteracaoServico } from "./agenda
 import { atenderAssistenteEncaixes } from "./assistenteEncaixes.js";
 import { iniciarMonitorOportunidades } from "./assistenteEncaixesMonitor.js";
 import { atenderGoogleCalendarOAuth } from "./googleCalendarOAuth.js";
+import { obterTelefoneCalendar } from "./identidadeAgendamento.js";
 import { criarPonteCalendarDireto, iniciarWorkerReagendamentoIsentoCalendar } from "./googleCalendarDirectBridge.js";
 
 const { Pool } = pg;
@@ -43,7 +44,7 @@ pool.on("error", (erro) => {
     /^[A-Z0-9_]{2,50}$/.test(codigo) ? codigo : "ERRO_SEM_CODIGO");
 });
 // Sem flags de cutover, o roteador nao acessa Google nem cria jobs.
-const ponteCalendar = criarPonteCalendarDireto(pool);
+const ponteCalendar = criarPonteCalendarDireto(pool, { obterTelefone: obterTelefoneCalendar });
 const transportePixCalendar = {
   ...(ponteCalendar.habilitado("criar_pix")
     ? { enviarCriacao: (row) => ponteCalendar.criarPix(row) } : {}),

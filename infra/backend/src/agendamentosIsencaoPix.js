@@ -1,3 +1,4 @@
+import { obterIdentidadeAgendamento, gravarContatoAgendamento, referenciaContatoAgendamento } from "./identidadeAgendamento.js";
 import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { createHash, randomUUID } from "node:crypto";
 import { autorizarCriacaoNovoCalendar } from "./googleCalendarNewBookingAuth.js";
@@ -173,7 +174,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
     if (!["agendado", "reagendado", "confirmado", "concluido"].includes(registro.status)) {
       throw new ErroIsencaoPix(409, "Este agendamento idempotente já foi cancelado", "AGENDAMENTO_CANCELADO");
     }
-    return { agendamentoId, duracaoMinutos: Number(registro.duracao), agendamentoConfirmado: true, idempotente: true };
+    return { agendamentoId, duracaoMinutos: Number(registro.duracao), nomeCliente: registro.nomeCliente, agendamentoConfirmado: true, idempotente: true };
   }
   if (!(await consultarIsencaoPix({ pool, uid }))) {
     throw new ErroIsencaoPix(409, "Esta conta não está autorizada a agendar sem sinal PIX", "ISENCAO_INATIVA");
@@ -192,10 +193,9 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
   if (!permitido.valido) throw new ErroIsencaoPix(400, permitido.motivo, "SERVICO_INDISPONIVEL");
   validarFuturo(data, horario, dependencies.now || new Date());
 
-  const clienteSnap = await firestore.collection("clientes").doc(uid).get();
-  const nomeCliente = String(
-    clienteSnap.data()?.nome || clienteSnap.data()?.nomeCliente || "Cliente",
-  ).trim().slice(0, 120) || "Cliente";
+  const identidade = await obterIdentidadeAgendamento(firestore, uid);
+  if (!identidade) throw new ErroIsencaoPix(400, "Cadastro sem nome válido. Entre em contato com a profissional.", "CADASTRO_INCOMPLETO");
+  let { nomeCliente, telefoneCliente } = identidade;
   const observacoes = typeof dados.observacoes === "string" ? dados.observacoes.trim().slice(0, 1000) : "";
   const preco = converterPreco(servico.preco ?? servico.valor ?? servico.valorReferencia);
   const timestamp = dependencies.serverTimestamp || await timestampPadrao();
@@ -278,6 +278,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
         if (!["agendado", "reagendado", "confirmado", "concluido"].includes(registro.status)) {
           throw new ErroIsencaoPix(409, "Este agendamento idempotente já foi cancelado", "AGENDAMENTO_CANCELADO");
         }
+        nomeCliente = registro.nomeCliente || nomeCliente;
         documentoCriado = false;
         return;
       }
@@ -297,6 +298,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
       const agendamento = {
         ...esperado,
         nomeCliente,
+        identidadeCadastroSnapshot: true,
         servico: String(servico.nome || "Serviço").slice(0, 120),
         duracao,
         precoSnapshot: preco,
@@ -312,6 +314,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
         confirmadoEm: timestamp,
       };
       transacao.create(referencia, agendamento);
+      gravarContatoAgendamento(transacao, firestore, agendamentoId, uid, telefoneCliente);
       documentoCriado = true;
     });
 
@@ -339,7 +342,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
 
     await conexao.query("COMMIT");
     confirmouSql = true;
-    return { agendamentoId, duracaoMinutos: duracao, agendamentoConfirmado: true, idempotente: !documentoCriado };
+    return { agendamentoId, duracaoMinutos: duracao, nomeCliente, agendamentoConfirmado: true, idempotente: !documentoCriado };
   } catch (erro) {
     await conexao.query("ROLLBACK").catch(() => {});
     if (documentoCriado && !confirmouSql) {
@@ -349,6 +352,7 @@ export async function criarAgendamentoIsento({ pool, db, uid, dados, dependencie
           if (atual.exists && atual.data()?.chaveIdempotencia === chave &&
               atual.data()?.clienteId === uid && atual.data()?.origemPagamento === "isencao_sinal_pix") {
             transacao.delete(referencia);
+            transacao.delete(referenciaContatoAgendamento(firestore, agendamentoId));
           }
         });
       } catch (compensacao) {

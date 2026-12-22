@@ -9,6 +9,7 @@ import {
   FieldValue
 } from "firebase-admin/firestore";
 
+import { gravarContatoAgendamento } from "./identidadeAgendamento.js";
 import { validarHorarioPix } from "./pixDisponibilidade.js";
 
 import {
@@ -83,7 +84,8 @@ export async function confirmarAgendamentoPixNoFirestore({
       return {
         agendamentoId,
         criado: false,
-        status: dados.status
+        status: dados.status,
+        nomeCliente: dados.nomeCliente
       };
     }
 
@@ -138,15 +140,22 @@ export async function confirmarAgendamentoPixNoFirestore({
 
     transacao.create(referencia, {
       ...documento,
+      ...(cobranca.reserva_dados?.identidadeCadastroSnapshot === true ? { identidadeCadastroSnapshot: true } : {}),
       calendarEventId: `evt_${agendamentoId}`,
       dataCriacao: FieldValue.serverTimestamp(),
       confirmadoEm: FieldValue.serverTimestamp()
     });
 
+    if (cobranca.reserva_dados?.identidadeCadastroSnapshot === true) {
+      gravarContatoAgendamento(transacao, banco, agendamentoId, cobranca.cliente_uid,
+        cobranca.reserva_dados.telefoneCliente);
+    }
+
     return {
       agendamentoId,
       criado: true,
-      status: "confirmado"
+      status: "confirmado",
+      nomeCliente: documento.nomeCliente
     };
   });
 }

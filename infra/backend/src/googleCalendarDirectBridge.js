@@ -3,6 +3,7 @@
  * Se um fluxo direto falha, NUNCA chama GAS como fallback.
  * As flags especificas sao independentes da conexao OAuth (somente leitura).
  */
+import { nomeParaCalendar } from "./identidadeAgendamento.js";
 import { randomUUID } from "node:crypto";
 import { criarAdaptadorGoogleCalendarComOAuth } from "./googleCalendarTokenProvider.js";
 import { gerarIdEventoGoogle } from "./googleCalendarEvents.js";
@@ -104,6 +105,7 @@ function corresponde(evento,tipo,dados,origem) {
 export function criarPonteCalendarDireto(pool,{
   env=process.env,adapterFactory=()=>criarAdaptadorGoogleCalendarComOAuth(pool,{env}),
   validarCriacao=(row)=>validarCriacaoAtual(pool,row),
+  obterTelefone=async()=>"",
 }={}) {
   if(typeof pool?.query!=="function")falhar("POSTGRES_INDISPONIVEL");
   const calendarId=String(env.GOOGLE_CALENDAR_ID||"");
@@ -159,6 +161,13 @@ export function criarPonteCalendarDireto(pool,{
     }
     const link=tipo==="criar"?null:await buscarLink(id);
     const eventId=link?.google_event_id||gerarIdEventoGoogle(id);
+    // O snapshot privado é imutável. A confirmação, fingerprint e
+    // retentativas usam exatamente o mesmo nome apresentado no Calendar.
+    if(tipo!=="cancelar"){
+      const telefone=await obterTelefone(id);
+      nomeCliente=nomeParaCalendar(nomeCliente,telefone);
+      if(anterior) anterior={...anterior,nomeCliente:nomeParaCalendar(anterior.nomeCliente,telefone)};
+    }
     const dados={agendamentoId:id,nomeCliente,servico,inicio,fim};
     const intencao=await registrarIntencaoCalendar(pool,{
       chaveIdempotencia:chave,agendamentoId:id,calendarId,tipo,
@@ -292,6 +301,7 @@ export function criarPonteCalendarDireto(pool,{
       if(!habilitado("reagendar_isento"))falhar("FLUXO_DESATIVADO");
       const d=dadosReagendamentoIsento(payload);
       const link=await buscarLink(d.agendamentoId,conexao);
+      d.nomeCliente=nomeParaCalendar(d.nomeCliente,await obterTelefone(d.agendamentoId));
       return registrarIntencaoCalendar(pool,{
         chaveIdempotencia:d.chave,agendamentoId:d.agendamentoId,calendarId,
         tipo:d.tipo,googleEventId:link.google_event_id,

@@ -42,14 +42,6 @@ function obterDataIso(botaoData) {
   return botaoData.dataset?.dateIso || null;
 }
 
-function preencherNomeClienteDoLocalStorage() {
-  const nomeUsuario = localStorage.getItem("nomeUsuario");
-  const nomeInput = document.getElementById("nomeCliente");
-  if (nomeUsuario && nomeInput) {
-    nomeInput.value = nomeUsuario;
-  }
-}
-
 const timeToMins = (s) => {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + m;
@@ -1085,7 +1077,7 @@ async function inicializarAgendamento() {
   }
   rastreamento.iniciar();
 
-  if (origemAdmin && agendamentoOriginal) {
+  if (agendamentoOriginal) {
     if (nomeClienteInput) {
       nomeClienteInput.value = String(
         agendamentoOriginal.nomeCliente ||
@@ -1098,7 +1090,7 @@ async function inicializarAgendamento() {
 
     botaoAgendar.textContent = "Confirmar Reagendamento";
   } else {
-    preencherNomeClienteDoLocalStorage();
+    if (nomeClienteInput) nomeClienteInput.value = "";
 
     if (reagendarId) {
       botaoAgendar.textContent = "Confirmar Reagendamento";
@@ -1193,23 +1185,28 @@ async function inicializarAgendamento() {
     });
   }
 
-  onAuthStateChanged(auth, (user) => {
-    if (!user) return;
-
+  onAuthStateChanged(auth, async (user) => {
     const nomeInput = document.getElementById("nomeCliente");
 
-    if (nomeInput && !origemAdmin) {
-      const nomeUsuarioSalvo = localStorage.getItem("nomeUsuario");
-
-      const nomePerfil =
-        nomeUsuarioSalvo || user.displayName || user.email || "";
-
-      if (nomePerfil) {
-        nomeInput.value = nomePerfil;
-
-        atualizarResumoAgendamento();
+    if (nomeInput && !agendamentoOriginal) {
+      nomeInput.value = "";
+      atualizarResumoAgendamento();
+      if (!user) return;
+      try {
+        const cadastro = await getDoc(doc(db, "clientes", user.uid));
+        if (auth.currentUser?.uid !== user.uid) return;
+        const perfil = cadastro.data();
+        const nome = perfil?.nome || perfil?.nomeCliente;
+        nomeInput.value = typeof nome === "string" ? nome.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+        if (nomeInput.value) localStorage.setItem("nomeUsuario", nomeInput.value);
+        else nomeInput.placeholder = "Cadastro sem nome. Fale com a profissional.";
+      } catch {
+        if (auth.currentUser?.uid !== user.uid) return;
+        nomeInput.placeholder = "Não foi possível carregar o cadastro. Atualize a página.";
       }
+      atualizarResumoAgendamento();
     }
+    if (!user) return;
 
     botaoAgendar.addEventListener("click", async () => {
       if (botaoAgendar.disabled) return;
@@ -1251,10 +1248,6 @@ async function inicializarAgendamento() {
         "observacoesAgendamento",
         textareaComentarios?.value?.trim() || "",
       );
-      if (!origemAdmin && nomeCliente && nomeCliente.trim()) {
-        localStorage.setItem("nomeUsuario", nomeCliente.trim());
-      }
-
       if (!servico || !data || !horario) {
         console.error("[agendamento] ERRO: Dados incompletos para envio!", {
           servico,

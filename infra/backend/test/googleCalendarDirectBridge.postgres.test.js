@@ -166,13 +166,14 @@ test("PG17 gateway: nova reserva so cria com autorizacao previamente consumivel"
    },
    consultarEvento:async()=>atual,
   };
-  const ponte=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+  const ponte=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake, obterTelefone:async(agendamentoId)=>{assert.equal(agendamentoId,id);return "11900001234";}});
   const pedido={agendamento_id:id,data_servico_iso:"2026-12-22",
     horario:"09:00:00",duracao_minutos:60,
     nome_cliente:"Cliente Nova",servico:"Manicure"};
   const resposta=await ponte.criarPix(pedido);
   assert.equal(resposta.confirmado,true);
   assert.equal(posts,1);
+  assert.equal(atual.summary,"Manicure - Cliente Nova - (11) 90000-1234");
   const link=await pool.query(
    "SELECT origem,google_event_id FROM public.google_calendar_event_links WHERE agendamento_id=$1",[id],
   );
@@ -279,7 +280,7 @@ test("PG17 recupera criacao com espacos normalizados apenas via GET, sem segunda
         posts++;
         evento={
           id:eventId,status:"confirmed",
-          summary:"Alongamento de Gel - Cliente Ficticia",
+          summary:"Alongamento de Gel - Cliente Ficticia - (11) 90000-1234",
           start:{dateTime:dados.inicio},end:{dateTime:dados.fim},
           extendedProperties:{private:{
             isabeleOrigem:"isabele-vps",isabeleAgendamentoId:id,
@@ -289,7 +290,7 @@ test("PG17 recupera criacao com espacos normalizados apenas via GET, sem segunda
       },
       consultarEvento:async()=>{gets++;return evento;},
     };
-    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake});
+    const bridge=criarPonteCalendarDireto(pool,{env:ENV,adapterFactory:()=>fake, obterTelefone:async()=> "11900001234"});
     await assert.rejects(bridge.criarPix(pedido),/timeout ficticio/);
     assert.equal(posts,1);
     const antes=await pool.query(

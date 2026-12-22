@@ -18,7 +18,7 @@ function criarFixture({ isenta = true, reservas = [], documentos = {}, falharCom
     reservas,
     documentos: new Map(Object.entries({
       "servicos/s1": { ativo: true, nome: "Manicure", preco: 80, duracao: 60 },
-      "clientes/cliente-1": { nome: "Cliente Um" },
+      "clientes/cliente-1": { nome: "Cliente Um", telefone: "11900001234" },
       "usuarios/admin-1": { role: "admin", ativo: true },
       ...documentos,
     })),
@@ -220,12 +220,18 @@ test("cliente comum continua obrigada a pagar PIX", async () => {
 
 test("cliente isenta confirma agendamento sem criar cobrança PIX", async () => {
   const f = criarFixture();
-  const resultado = await criarAgendamentoIsento({ pool: f.pool, db: f.firestore, uid: UID, dados: { ...payload(), clienteUid: "outra-cliente" }, dependencies: f.dependencies });
+  const resultado = await criarAgendamentoIsento({ pool: f.pool, db: f.firestore, uid: UID, dados: { ...payload(), clienteUid: "outra-cliente", nomeCliente: "Nome adulterado", telefoneCliente: "11999999999" }, dependencies: f.dependencies });
   const documento = f.state.documentos.get(`agendamentos/${resultado.agendamentoId}`);
   assert.equal(resultado.agendamentoConfirmado, true);
   assert.equal(documento.status, "confirmado");
   assert.equal(documento.origemPagamento, "isencao_sinal_pix");
   assert.equal(documento.clienteId, UID);
+  assert.equal(documento.nomeCliente, "Cliente Um");
+  assert.equal(resultado.nomeCliente, "Cliente Um");
+  assert.equal(documento.identidadeCadastroSnapshot, true);
+  assert.equal("telefoneCliente" in documento, false);
+  assert.deepEqual(f.state.documentos.get(`agendamentos_contatos/${resultado.agendamentoId}`),
+    { clienteId: UID, telefoneCliente: "(11) 90000-1234" });
   assert.equal(documento.sinalPixIsento, true);
   assert.equal(f.state.sqlStatements.filter((sql) => sql.includes("INSERT INTO public.pix_calendar_outbox")).length, 1);
   assert.equal("pixCobrancaId" in documento, false);
@@ -313,6 +319,7 @@ test("falha parcial no commit PostgreSQL compensa o documento Firestore", async 
     /simulated commit failure/,
   );
   assert.equal([...f.state.documentos.keys()].filter((chave) => chave.startsWith("agendamentos/")).length, 0);
+  assert.equal([...f.state.documentos.keys()].filter((chave) => chave.startsWith("agendamentos_contatos/")).length, 0);
 });
 
 test("falha no Firestore faz rollback da reserva PostgreSQL", async () => {
