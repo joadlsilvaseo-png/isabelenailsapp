@@ -206,7 +206,7 @@ test("novo agendamento e reagendamento compartilham o filtro visual de 2027", as
   assert.match(frontend, /async function renderizarHorarios\(dataIso, servicoDuracao, reagendarId/);
   assert.match(frontend, /if \(!dataPermitidaNoCalendarioFront\(dataIso\)\)/);
   assert.match(frontend, /Agenda ainda não disponível/);
-  assert.match(html, /src="agendamento\.js\?v=2\.12\.6"/);
+  assert.match(html, /src="agendamento\.js\?v=2\.12\.7"/);
   assert.match(frontend, /agendaAno2027Front\.mjs\?v=4/);
   assert.match(frontend, /agendamentoRegras\.mjs\?v=2\.5\.0/);
   assert.match(worker, /"\.\/agendaAno2027Front\.mjs"/);

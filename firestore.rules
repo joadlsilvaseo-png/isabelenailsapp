@@ -85,6 +85,15 @@ service cloud.firestore {
     }
 
     // =========================
+    // SNAPSHOTS PRIVADOS DE CONTATO (somente Admin SDK)
+    // Os documentos principais de agendamentos permanecem públicos.
+    // A leitura do telefone nunca é herdada da agenda pública.
+    // =========================
+    match /agendamentos_contatos/{agendamentoId} {
+      allow read, write: if false;
+    }
+
+    // =========================
     // CATEGORIAS DINÂMICAS
     // =========================
 

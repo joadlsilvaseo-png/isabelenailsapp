@@ -1,3 +1,4 @@
+import { obterIdentidadeAgendamento } from "./identidadeAgendamento.js";
 import { responderFalhaAutenticacao } from "./firebaseAuthDiagnostics.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -199,14 +200,11 @@ export async function criarReservaPix(req, res, pool) {
 
     const dados = await lerJson(req);
     const { servicoId, data, horario } = dados;
-    const nomeCliente =
-      typeof dados.nomeCliente === "string"
-        ? dados.nomeCliente.trim().slice(0, 120)
-        : "";
-
-    if (!nomeCliente) {
-      throw new ErroReserva(400, "Nome da cliente invalido");
+    const identidade = await obterIdentidadeAgendamento(firestore(), uid);
+    if (!identidade) {
+      throw new ErroReserva(400, "Cadastro sem nome válido. Entre em contato com a profissional.");
     }
+    const { nomeCliente, telefoneCliente } = identidade;
 
     if (
       typeof servicoId !== "string" ||
@@ -391,6 +389,8 @@ export async function criarReservaPix(req, res, pool) {
         pixSinalPercentual: valores.percentualSinal,
         pixSinalValorCentavos: valores.valorFixoConfiguradoCentavos,
         nomeCliente,
+        telefoneCliente,
+        identidadeCadastroSnapshot: true,
         data,
         horario,
         duracaoMinutos: duracao
@@ -465,6 +465,7 @@ export async function criarReservaPix(req, res, pool) {
         reservaId,
         cobrancaId,
         venceEm,
+        nomeCliente,
         servicoId,
         data,
         horario,

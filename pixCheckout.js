@@ -363,7 +363,6 @@ function concluirAgendamento() {
   localStorage.setItem("horaAgendamento", reservaAtual.horario);
   localStorage.setItem("horarioAgendamento", reservaAtual.horario);
   localStorage.setItem("nomeCliente", reservaAtual.nome);
-  localStorage.setItem("nomeUsuario", reservaAtual.nome);
   localStorage.setItem("servicoAgendamento", reservaAtual.nomeServico);
   localStorage.setItem("isabelePixReservaId", reservaAtual.reservaId);
   sessionStorage.removeItem(STORAGE_RESERVA_PIX);
@@ -468,8 +467,7 @@ async function iniciarCheckout({ prosseguirPagamento = false, cliqueConfirmar = 
         localStorage.setItem("dataAgendamentoISO", dados.data);
         localStorage.setItem("horaAgendamento", dados.horario);
         localStorage.setItem("horarioAgendamento", dados.horario);
-        localStorage.setItem("nomeCliente", dados.nome);
-        localStorage.setItem("nomeUsuario", dados.nome);
+        localStorage.setItem("nomeCliente", agendamento.nomeCliente || dados.nome);
         localStorage.setItem("servicoAgendamento", dados.nomeServico);
         localStorage.setItem("observacoesAgendamento", document.querySelector("#agendamento-notes")?.value?.trim() || "");
         localStorage.setItem("isabeleAgendamentoSemPix", "true");
@@ -521,7 +519,7 @@ async function iniciarCheckout({ prosseguirPagamento = false, cliqueConfirmar = 
         data: dados.data,
         horario: dados.horario,
       });
-      reservaAtual = { ...dados, ...criada };
+      reservaAtual = { ...dados, ...criada, nome: criada.nomeCliente || dados.nome };
       reservaAtual.clienteUid = auth.currentUser.uid;
       salvarReservaPix();
     }

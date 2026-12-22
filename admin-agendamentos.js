@@ -597,11 +597,13 @@ async function carregarAgendamentos() {
 
         clienteId: clienteId || dadosAgendamento.clienteId || "",
 
-        nomeCliente: obterPrimeiroValor(
-          dadosCliente,
-          ["nome", "nomeCliente"],
-          obterNomeCliente(dadosAgendamento),
-        ),
+        nomeCliente: dadosAgendamento.identidadeCadastroSnapshot === true
+          ? obterNomeCliente(dadosAgendamento)
+          : obterPrimeiroValor(
+            dadosCliente,
+            ["nome", "nomeCliente"],
+            obterNomeCliente(dadosAgendamento),
+          ),
 
         emailCliente: obterPrimeiroValor(
           dadosCliente,

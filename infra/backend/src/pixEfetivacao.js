@@ -185,7 +185,7 @@ export async function efetivarAgendamentoPix({
     `, [
       eventId,
       confirmado.agendamentoId,
-      nomeCliente,
+      confirmado.nomeCliente || nomeCliente,
       registro.reserva_dados?.nomeServico || reserva.servico_id,
       dataEvento,
       horarioEvento,
