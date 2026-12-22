@@ -46,7 +46,7 @@ test("Alterar Serviço só é exibido com liberação explícita da API", () => 
 });
 
 test("cache PWA e JS/CSS foram atualizados", () => {
-  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.5/);
+  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.6/);
   assert.match(html, /admin-agendamentos\.css\?v=1\.0\.7/);
   assert.match(sw, /CACHE_VERSION = "v\d+"/);
   assert.match(sw, /\.\/admin-agendamentos\.js/);

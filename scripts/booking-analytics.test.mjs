@@ -250,7 +250,7 @@ test("2B: integração com checkout mede os marcos após validação das respost
   assert.match(agenda, /if \(pixConfirmadoNoBackend\) rastreamento\.marcoCheckout\("reschedule_completed", reagendarId\)/);
   assert.match(agenda, /if \(resultadoReagendamento\.sincronizacaoCalendar !== "confirmada" &&[\s\S]*?rastreamento\.marcoCheckout\("reschedule_completed", reagendarId\)/);
   assert.match(html, /agendamento\.js\?v=2\.12\.(?:[1-9]\d*)"/);
-  assert.match(html, /pixCheckout\.js\?v=1\.0\.3/);
+  assert.match(html, /pixCheckout\.js\?v=1\.0\.4/);
   assert.match(agenda, /bookingAnalytics\.mjs\?v=1\.1\.0/);
   assert.match(pix, /bookingAnalytics\.mjs\?v=1\.1\.0/);
 });
