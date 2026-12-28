@@ -311,3 +311,18 @@
   .ig-lembretes-resumo-modal { margin:9px 14px 0; }
   .ig-lembretes-privacidade { padding:10px 14px 15px; }
 }
+.ig-pendencias[hidden] { display: none !important; }
+.ig-pendencias {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #c689a1;
+  border-radius: 14px;
+  background: #fff5f8;
+  color: #591c31;
+}
+.ig-pendencias h3 { margin: 0 0 6px; font-size: 17px; }
+.ig-pendencias p { margin: 5px 0; line-height: 1.5; }
+.ig-pendencias summary { margin-top: 10px; font-weight: 600; cursor: pointer; }
+.ig-pendencias ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.ig-pendencias-item { display: grid; gap: 5px; padding: 10px 0; border-top: 1px solid #e9d6de; }
+.ig-pendencias-item .ig-botao { justify-self: start; }

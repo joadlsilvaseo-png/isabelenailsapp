@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="principal.css?v=1.1.3">
   <link rel="stylesheet" href="avaliacoes-google.css?v=1">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
-  <link rel="stylesheet" href="./assistenteGestao.css?v=7">
+  <link rel="stylesheet" href="./assistenteGestao.css?v=8">
 </head>
 
 <body data-page="principal" data-user-role="loading">
@@ -190,6 +190,16 @@
             <p class="ig-estado" data-ig-estado role="status" aria-live="polite">
               Preparando recomendações...
             </p>
+
+            <section class="ig-pendencias" data-conclusao-cartao hidden aria-labelledby="ig-pendencias-titulo">
+              <h3 id="ig-pendencias-titulo">Atendimentos para concluir</h3>
+              <p data-conclusao-resumo role="status" aria-live="polite"></p>
+              <p>Confira se foram realizados e registre a conclusão quando for o caso.</p>
+              <details>
+                <summary>Ver pendências</summary>
+                <ul data-conclusao-lista></ul>
+              </details>
+            </section>
 
             <div data-ig-dados hidden>
               <!-- Resumo diário e comparação semanal visíveis mesmo com a expansão recolhida. -->
@@ -886,7 +896,7 @@
 
   <script type="module" src="vitrine.js?v=1.0.1" defer></script>
 
-  <script type="module" src="principal.js?v=1.3.9-catalogo"></script>
+  <script type="module" src="principal.js?v=1.3.10-catalogo"></script>
 
   <script src="app.js?v=2.0.0" defer></script>
   <script src="admin-bottom-nav.js?v=1" defer></script>

@@ -4,6 +4,7 @@ import { webhookUrl } from "./config.js";
 import { consultarFotoPerfil } from "./foto-perfil-api.js";
 import { ehProcedimentoCicloGel, ehRemocaoDeGel, encontrarManutencaoSugerida, formatarDataSugestao } from "./perfilManutencao.mjs?v=1.1.0";
 import { clienteTemAtendimentoConcluido } from "./avaliacoesGoogle.mjs?v=1";
+import { instanteAgendamentoSaoPaulo } from "./infra/backend/src/agendaLembretes.js";
 import {
   onAuthStateChanged,
   signOut,
@@ -418,6 +419,11 @@ function exibirModalCancelamento({
   });
 }
 
+function horarioFuturo(data, horario, agora = Date.now()) {
+  const inicio = instanteAgendamentoSaoPaulo(data, horario);
+  return Boolean(inicio && inicio.getTime() > agora);
+}
+
 function criarCardAtivo({
   titulo,
   data,
@@ -505,6 +511,7 @@ function criarCardAtivo({
   cancelButton.textContent = "Cancelar";
 
   cancelButton.addEventListener("click", async () => {
+    if (!horarioFuturo(data, horario)) return;
     const confirmado = await exibirModalCancelamento({
       titulo: "Cancelar agendamento?",
       mensagem: `Deseja cancelar ${titulo}, no dia ${formatarDataCancelamento(data)}, às ${horario}?`,
@@ -613,7 +620,7 @@ function criarCardAtivo({
   if (EXIBIR_REAGENDAMENTO_CLIENTE) {
     secondaryActions.appendChild(rebookButton);
   }
-  secondaryActions.appendChild(cancelButton);
+  if (horarioFuturo(data, horario)) secondaryActions.appendChild(cancelButton);
   actions.appendChild(whatsappButton);
   actions.appendChild(secondaryActions);
 

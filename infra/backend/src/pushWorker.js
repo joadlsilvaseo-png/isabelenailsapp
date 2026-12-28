@@ -5,6 +5,7 @@ import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { consultarProximosSeteDias } from "./assistenteEncaixes.js";
 import { criarNotificacaoPreventiva } from "./assistenteEncaixesNotificacao.mjs";
+import { TIPO_PENDENCIAS_CONCLUSAO, validarAvisoConclusao } from "./pendenciasConclusaoMonitor.js";
 import {
   agendamentoAtivo,
   extrairAgendamento,
@@ -76,7 +77,9 @@ async function enviarNotificacao(entrega, pool, inicioAgendamento = null) {
     title: entrega.titulo,
     body: entrega.mensagem,
     url: destinoComAgendamento(entrega.destino, entrega.agendamento_id),
-    tag: entrega.tipo === "oportunidade_encaixe"
+    tag: entrega.tipo === TIPO_PENDENCIAS_CONCLUSAO
+      ? `pendencias-conclusao-${entrega.id}`
+      : entrega.tipo === "oportunidade_encaixe"
       ? `assistente-${entrega.id}`
       : TIPOS_LEMBRETE.has(entrega.tipo)
         ? `agendamento-${entrega.agendamento_id}-${entrega.tipo}`
@@ -375,6 +378,19 @@ async function processarFila(pool) {
 
 export async function processarEntrega(pool, entrega, dependencias = {}) {
   let validacao = null;
+  if (entrega.tipo === TIPO_PENDENCIAS_CONCLUSAO) {
+    const atual = await (dependencias.validarConclusao || validarAvisoConclusao)(
+      pool, entrega, dependencias.firestore, dependencias.agora || new Date(),
+    );
+    if (!atual) {
+      await finalizarEntrega(pool, entrega.id, "cancelado");
+      return "cancelado";
+    }
+    entrega.titulo = atual.titulo;
+    entrega.mensagem = atual.mensagem;
+    await pool.query("UPDATE public.push_entregas SET titulo = $2, mensagem = $3 WHERE id = $1",
+      [entrega.id, entrega.titulo, entrega.mensagem]);
+  }
   if (entrega.tipo === TIPO_ANTIGO_ASSISTENTE) {
     await finalizarEntrega(pool, entrega.id, "cancelado");
     return "cancelado";

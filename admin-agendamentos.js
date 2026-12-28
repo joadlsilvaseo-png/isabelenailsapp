@@ -1663,13 +1663,16 @@ function renderizarAcoesModal(agendamento) {
       }),
     );
 
-    acoes.push(
-      criarBotaoModal({
-        label: "Concluir atendimento",
-        action: "concluir",
-        variant: "success",
-      }),
-    );
+    if (["confirmado", "reagendado"].includes(status) ||
+        (status === "agendado" && !agendamento.pixCobrancaId && !agendamento.pixPagamentoId)) {
+      acoes.push(
+        criarBotaoModal({
+          label: "Concluir atendimento",
+          action: "concluir",
+          variant: "success",
+        }),
+      );
+    }
 
     acoes.push(
       criarBotaoModal({

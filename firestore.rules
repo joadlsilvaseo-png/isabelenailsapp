@@ -74,7 +74,12 @@ service cloud.firestore {
      */
     match /agendamentos/{document} {
       allow read: if true;
-      allow create, update, delete: if ehAdmin();
+      allow create, delete: if ehAdmin();
+      // Um atendimento concluído mantém seu estado final.
+      allow update: if ehAdmin() && (
+        !(resource.data.get('status', '') in ['concluido', 'concluído', 'realizado'])
+        || request.resource.data.get('status', '') == resource.data.get('status', '')
+      );
 
       // Histórico administrativo da alteração do serviço. Acesso público ao
       // documento pai não se propaga para esta subcoleção.

@@ -1,3 +1,5 @@
+import { instanteAgendamentoSaoPaulo } from "./agendaLembretes.js";
+
 const ACOES_CANCELAMENTO = new Map([
   ["cancelar_cliente", { tipo: "cliente", status: "cancelado_cliente" }],
   ["cancelar_admin", { tipo: "profissional", status: "cancelado_profissional" }]
@@ -14,6 +16,11 @@ export class ErroCancelamento extends Error {
 
 function texto(valor) {
   return typeof valor === "string" ? valor.trim() : "";
+}
+
+function horarioFuturo(data, horario, agora = Date.now()) {
+  const inicio = instanteAgendamentoSaoPaulo(data, horario);
+  return Boolean(inicio && inicio.getTime() > agora);
 }
 
 function validarAtor(acao, uid, usuario) {
@@ -60,6 +67,10 @@ async function validarSolicitacaoFirestore(db, { uid, agendamentoId, acao }) {
 
     if (dados.reagendamentoPixOperacaoPendente) {
       throw new ErroCancelamento(409, "Reagendamento PIX ainda em processamento", true);
+    }
+
+    if (acao.tipo === "cliente" && STATUS_ATIVOS.has(texto(dados.status)) && !horarioFuturo(dados.data, dados.horario)) {
+      throw new ErroCancelamento(409, "Atendimento iniciado ou passado: somente a profissional pode cancelar", true);
     }
 
     const cobrancaId = texto(dados.pixCobrancaId);
@@ -146,6 +157,9 @@ async function aplicarCancelamentoFirestore(db, solicitacao, dependencies = {}) 
     }
     if (!STATUS_ATIVOS.has(texto(dados.status))) {
       throw new ErroCancelamento(409, "O agendamento mudou de estado antes do cancelamento", true);
+    }
+    if (solicitacao.tipo === "cliente" && !horarioFuturo(dados.data, dados.horario)) {
+      throw new ErroCancelamento(409, "Atendimento iniciado ou passado: somente a profissional pode cancelar", true);
     }
     if (dados.reagendamentoPixOperacaoPendente) {
       throw new ErroCancelamento(409, "Reagendamento PIX ainda em processamento", true);
@@ -398,3 +412,4 @@ export function iniciarWorkerAgendamentoCancelamentos(pool) {
   executar();
   return () => clearInterval(timer);
 }
+
