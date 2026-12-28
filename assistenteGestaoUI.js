@@ -334,6 +334,12 @@ export async function iniciarAssistenteGestao({ user, contexto = "home" }) {
     (contexto === "home" ? document.body.dataset.userRole === "admin"
       : document.body.dataset.accessState === "allowed");
   if (!autorizado()) return;
+  // A revisão de baixas funciona independentemente das demais métricas.
+  void import("./assistentePendenciasConclusaoUI.js?v=1")
+    .then(({ iniciarPendenciasConclusao }) => {
+      if (autorizado()) iniciarPendenciasConclusao({ root, user, autorizado });
+    })
+    .catch((erro) => console.warn("[Assistente] Pendências indisponíveis:", erro.message));
   if (contexto === "home") {
     prepararExpansaoHome(root);
     // A lista de amanha carrega em paralelo e nao atrasa o resumo do dia.

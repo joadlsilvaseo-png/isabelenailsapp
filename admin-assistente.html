@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./base.css?v=1.0.4">
   <link rel="stylesheet" href="./admin-assistente.css?v=4">
   <link rel="stylesheet" href="./admin-bottom-nav.css?v=1">
-  <link rel="stylesheet" href="./assistenteGestao.css?v=3">
+  <link rel="stylesheet" href="./assistenteGestao.css?v=8">
 </head>
 <body data-page="admin-assistente" data-access-state="loading">
   <div class="app-container assistente-layout">
@@ -70,6 +70,15 @@
           </div>
           <p class="ig-descricao">Resumo diário, retornos sugeridos, mensagens e análise semanal.</p>
           <p class="ig-estado" data-ig-estado role="status" aria-live="polite">Preparando recomendações...</p>
+          <section id="pendencias-conclusao" class="ig-pendencias" data-conclusao-cartao hidden aria-labelledby="ig-pendencias-titulo">
+            <h3 id="ig-pendencias-titulo">Atendimentos para concluir</h3>
+            <p data-conclusao-resumo role="status" aria-live="polite"></p>
+            <p>Confira se foram realizados e registre a conclusão quando for o caso.</p>
+            <details open>
+              <summary>Ver pendências</summary>
+              <ul data-conclusao-lista></ul>
+            </details>
+          </section>
           <div data-ig-dados hidden>
             <div class="ig-metricas" aria-label="Resumo do dia">
               <div class="ig-metrica"><span>Atendimentos hoje</span><strong data-ig-atendimentos>—</strong></div>
@@ -164,7 +173,7 @@
       <p class="assistente-rodape">As sugestões são consultivas e podem mudar com os agendamentos. Confira o dia no calendário antes de fechar qualquer intervalo.</p>
     </main>
   </div>
-  <script type="module" src="./admin-assistente.js?v=9"></script>
+  <script type="module" src="./admin-assistente.js?v=10"></script>
   <script src="./admin-bottom-nav.js?v=1" defer></script>
 </body>
 </html>

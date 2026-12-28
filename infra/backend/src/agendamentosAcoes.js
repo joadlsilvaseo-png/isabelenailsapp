@@ -23,12 +23,6 @@ const ACOES = new Set([
   "cancelar_admin"
 ]);
 
-const STATUS_ATIVOS = new Set([
-  "agendado",
-  "reagendado",
-  "confirmado"
-]);
-
 class ErroAcao extends Error {
   constructor(status, mensagem) {
     super(mensagem);
@@ -170,9 +164,8 @@ export async function atenderAcaoAgendamento(req, res, pool) {
       if (acao === "concluir_admin" && agendamento.alteracaoServicoOperacaoPendente) {
         throw new ErroAcao(409, "Uma alteração de serviço está em andamento; tente concluir o atendimento novamente depois.");
       }
-
-      if (!acaoAdmin && agendamento.clienteId !== uid) {
-        throw new ErroAcao(403, "Agendamento nao pertence ao usuario");
+      if (acao === "concluir_admin" && agendamento.reagendamentoPixOperacaoPendente) {
+        throw new ErroAcao(409, "Há um reagendamento PIX em andamento; aguarde a atualização da agenda.");
       }
 
       let novoStatus;
@@ -180,15 +173,6 @@ export async function atenderAcaoAgendamento(req, res, pool) {
         atualizadoEm: FieldValue.serverTimestamp(),
         atualizadoPor: uid
       };
-
-      if (acao === "cancelar_cliente") {
-        if (!STATUS_ATIVOS.has(statusAtual)) {
-          throw new ErroAcao(409, "Cancelamento nao permitido");
-        }
-
-        novoStatus = "cancelado_cliente";
-        atualizacoes.canceladoEm = FieldValue.serverTimestamp();
-      }
 
       if (acao === "confirmar_admin") {
         if (agendamento.pixCobrancaId || agendamento.pixPagamentoId) {
@@ -203,22 +187,15 @@ export async function atenderAcaoAgendamento(req, res, pool) {
       }
 
       if (acao === "concluir_admin") {
-        if (!["confirmado", "reagendado"].includes(statusAtual)) {
+        const agendadoSemPix = statusAtual === "agendado" &&
+          !agendamento.pixCobrancaId && !agendamento.pixPagamentoId;
+        if (!["confirmado", "reagendado"].includes(statusAtual) && !agendadoSemPix) {
           throw new ErroAcao(409, "Agendamento nao pode ser concluido");
         }
 
         novoStatus = "concluido";
         atualizacoes.valorFinal = validarValorFinal(dados.valorFinal);
         atualizacoes.concluidoEm = FieldValue.serverTimestamp();
-      }
-
-      if (acao === "cancelar_admin") {
-        if (!STATUS_ATIVOS.has(statusAtual)) {
-          throw new ErroAcao(409, "Cancelamento nao permitido");
-        }
-
-        novoStatus = "cancelado_profissional";
-        atualizacoes.canceladoEm = FieldValue.serverTimestamp();
       }
 
       atualizacoes.status = novoStatus;

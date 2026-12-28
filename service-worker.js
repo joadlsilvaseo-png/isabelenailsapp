@@ -4,7 +4,7 @@
 // ======================================================
 
 const CACHE_PREFIX = "im-nails";
-const CACHE_VERSION = "v53";
+const CACHE_VERSION = "v54";
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${CACHE_VERSION}`;
 
@@ -57,6 +57,9 @@ const APP_SHELL = [
   "./dashboard.css",
   "./dashboard.js",
   "./assistenteGestaoUI.js",
+  "./assistentePendenciasConclusaoUI.js",
+  "./infra/backend/src/pendenciasConclusao.mjs",
+  "./infra/backend/src/agendaLembretes.js",
   "./assistenteGestao.css",
   "./meu-perfil.js",
   "./perfilManutencao.mjs",

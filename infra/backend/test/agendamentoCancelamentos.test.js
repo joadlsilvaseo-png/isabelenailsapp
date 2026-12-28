@@ -667,3 +667,20 @@ test("atendimento concluído não pode ser cancelado por nenhum ator", async () 
     await assert.rejects(solicitarCancelamentoAgendamento({pool:f.pool, firestore:f.firestore, uid:f.uid, agendamentoId:AGENDAMENTO_ID, acao:f.action, dependencies:f.dependencies}), erro => erro.status === 409);
   }
 });
+
+test("cancelamento em fila revalida o horário antes de alterar o agendamento", async () => {
+  const f = fixture();
+  const doc = f.state.docs.get(`agendamentos:${AGENDAMENTO_ID}`);
+  doc.alteracaoServicoOperacaoPendente = "op-servico";
+  const pedido = await solicitarCancelamentoAgendamento({
+    pool: f.pool, firestore: f.firestore, uid: f.uid,
+    agendamentoId: AGENDAMENTO_ID, acao: f.action, dependencies: f.dependencies,
+  });
+  assert.equal(pedido.cancelamentoPendente, true);
+  delete doc.alteracaoServicoOperacaoPendente;
+  doc.data = "2020-01-01";
+  const resultado = await processarProximoCancelamentoAgendamento(f.pool, f.dependencies);
+  assert.equal(resultado.permanente, true);
+  assert.equal(f.state.docs.get(`agendamentos:${AGENDAMENTO_ID}`).status, "confirmado");
+  assert.equal(f.state.reservation.estado, "confirmada");
+});

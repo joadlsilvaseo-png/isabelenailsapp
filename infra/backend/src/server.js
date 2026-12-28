@@ -28,6 +28,7 @@ import { atenderFotosPerfil } from "./fotosPerfil.js";
 import { atenderAlteracaoServico, iniciarWorkerAlteracaoServico } from "./agendamentoAlteracaoServico.js";
 import { atenderAssistenteEncaixes } from "./assistenteEncaixes.js";
 import { iniciarMonitorOportunidades } from "./assistenteEncaixesMonitor.js";
+import { iniciarMonitorPendenciasConclusao } from "./pendenciasConclusaoMonitor.js";
 import { atenderGoogleCalendarOAuth } from "./googleCalendarOAuth.js";
 import { obterTelefoneCalendar } from "./identidadeAgendamento.js";
 import { criarPonteCalendarDireto, iniciarWorkerReagendamentoIsentoCalendar } from "./googleCalendarDirectBridge.js";
@@ -282,6 +283,7 @@ server.listen(PORT, "0.0.0.0", () => {
   iniciarWorkerAlteracaoServico(pool, transporteAlteracaoServico);
   iniciarWorkerReagendamentoIsentoCalendar(pool, ponteCalendar);
   iniciarMonitorOportunidades(pool);
+  iniciarMonitorPendenciasConclusao(pool);
 
   iniciarMonitorAgendamentos(pool).catch((erro) => {
     console.error("Falha ao iniciar monitor de agendamentos:", erro);
