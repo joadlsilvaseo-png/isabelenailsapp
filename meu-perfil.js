@@ -418,6 +418,12 @@ function exibirModalCancelamento({
   });
 }
 
+function horarioFuturo(data, horario, agora = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(horario))) return false;
+  const inicio = Date.parse(`${data}T${horario}:00-03:00`);
+  return Number.isFinite(inicio) && inicio > agora;
+}
+
 function criarCardAtivo({
   titulo,
   data,
@@ -505,6 +511,7 @@ function criarCardAtivo({
   cancelButton.textContent = "Cancelar";
 
   cancelButton.addEventListener("click", async () => {
+    if (!horarioFuturo(data, horario)) return;
     const confirmado = await exibirModalCancelamento({
       titulo: "Cancelar agendamento?",
       mensagem: `Deseja cancelar ${titulo}, no dia ${formatarDataCancelamento(data)}, às ${horario}?`,
@@ -613,7 +620,7 @@ function criarCardAtivo({
   if (EXIBIR_REAGENDAMENTO_CLIENTE) {
     secondaryActions.appendChild(rebookButton);
   }
-  secondaryActions.appendChild(cancelButton);
+  if (horarioFuturo(data, horario)) secondaryActions.appendChild(cancelButton);
   actions.appendChild(whatsappButton);
   actions.appendChild(secondaryActions);
 
