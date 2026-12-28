@@ -23,6 +23,8 @@ const UID_ADMIN = "admin-123";
 function fixture({ tipo = "cliente", falharSql = null, falharFirestore = false, semPix = false, reagendamentoPendente = false } = {}) {
   const dados = {
     status: "confirmado",
+    data: "2099-12-31",
+    horario: "10:00",
     clienteId: UID_CLIENTE,
     pixCobrancaId: COBRANCA_ID,
     calendarEventId: `evt_${AGENDAMENTO_ID}`,
@@ -645,4 +647,23 @@ test("Apps Script exige confirmacao JSON de sucesso antes de registrar cancelame
     acao: "CANCELAR", eventId: "evt_isento_teste",
     nomeCliente: "joad lima", servico: "Manicure e Pedicure", dataInicio: "2026-11-04T09:00:00"
   });
+});
+
+ test("cliente não cancela atendimento passado; profissional pode", async () => {
+  for (const tipo of ["cliente", "profissional"]) {
+    const f = fixture({ tipo });
+    f.state.docs.get(`agendamentos:${AGENDAMENTO_ID}`).data = "2020-01-01";
+    const executar = () => solicitarCancelamentoAgendamento({pool:f.pool, firestore:f.firestore, uid:f.uid, agendamentoId:AGENDAMENTO_ID, acao:f.action, dependencies:f.dependencies});
+    if (tipo === "cliente") {
+      await assert.rejects(executar, erro => erro.status === 409);
+      assert.equal(f.state.cancellation, null);
+    } else assert.equal((await executar()).concluido, true);
+  }
+});
+test("atendimento concluído não pode ser cancelado por nenhum ator", async () => {
+  for (const tipo of ["cliente", "profissional"]) {
+    const f = fixture({ tipo });
+    f.state.docs.get(`agendamentos:${AGENDAMENTO_ID}`).status = "concluido";
+    await assert.rejects(solicitarCancelamentoAgendamento({pool:f.pool, firestore:f.firestore, uid:f.uid, agendamentoId:AGENDAMENTO_ID, acao:f.action, dependencies:f.dependencies}), erro => erro.status === 409);
+  }
 });
