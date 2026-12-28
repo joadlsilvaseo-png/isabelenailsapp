@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { instanteAgendamentoSaoPaulo } from "../infra/backend/src/agendaLembretes.js";
 import {
   ehAplicacaoDeGel,
   ehManutencaoDeGel,
@@ -166,8 +167,9 @@ test("Meu Perfil só apresenta o convite Google com histórico concluído", asyn
 test("controle temporário do reagendamento na interface preserva cancelar e WhatsApp", async () => {
   const js = await readFile(new URL("../meu-perfil.js", import.meta.url), "utf8");
   const inicio = js.indexOf("function criarCardAtivo(");
+  const inicioHorario = js.indexOf("function horarioFuturo(");
   const fim = js.indexOf("function criarCardHistorico(", inicio);
-  assert.ok(inicio >= 0 && fim > inicio);
+  assert.ok(inicioHorario >= 0 && inicio > inicioHorario && fim > inicio);
   const flag = js.match(/const EXIBIR_REAGENDAMENTO_CLIENTE = (true|false);/);
   assert.ok(flag);
 
@@ -183,11 +185,12 @@ test("controle temporário do reagendamento na interface preserva cancelar e Wha
   }
   const document = { createElement: criarElemento };
   const window = { location: { href: "" } };
-  const criarCard = (exibir) => new Function(
+  const criarCard = (exibir, data = "2099-12-20") => new Function(
     "document", "window", "criarLinkWhatsappAgendamento", "EXIBIR_REAGENDAMENTO_CLIENTE",
-    js.slice(inicio, fim) + "\nreturn criarCardAtivo;"
-  )(document, window, () => "#whatsapp", exibir)({
-    titulo: "Manicure", data: "2026-12-20", horario: "09:00",
+    "instanteAgendamentoSaoPaulo",
+    js.slice(inicioHorario, fim) + "\nreturn criarCardAtivo;"
+  )(document, window, () => "#whatsapp", exibir, instanteAgendamentoSaoPaulo)({
+    titulo: "Manicure", data, horario: "09:00",
     id: "agendamento-teste", idServico: "servico-teste", status: "agendado",
   });
   const obterAcoes = (card) => card.children.find((el) => el.className === "perfil-card-actions");
@@ -197,6 +200,7 @@ test("controle temporário do reagendamento na interface preserva cancelar e Wha
   const oculto = obterAcoes(criarCard(false));
   assert.ok(oculto.children[0].className.includes("perfil-button--whatsapp"));
   assert.deepEqual(oculto.children[1].children.map((el) => el.textContent), ["Cancelar"]);
+  assert.deepEqual(obterAcoes(criarCard(false, "2020-12-20")).children[1].children, []);
   const visivel = obterAcoes(criarCard(true));
   assert.deepEqual(visivel.children[1].children.map((el) => el.textContent), ["Reagendar", "Cancelar"]);
   visivel.children[1].children[0].onclick();
