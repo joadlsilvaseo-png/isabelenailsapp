@@ -16,6 +16,12 @@ function texto(valor) {
   return typeof valor === "string" ? valor.trim() : "";
 }
 
+function horarioFuturo(data, horario, agora = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(horario))) return false;
+  const inicio = Date.parse(`${data}T${horario}:00-03:00`);
+  return Number.isFinite(inicio) && inicio > agora;
+}
+
 function validarAtor(acao, uid, usuario) {
   if (acao.tipo === "profissional" &&
       (!usuario?.exists || usuario.data()?.role !== "admin" || usuario.data()?.ativo !== true)) {
@@ -60,6 +66,10 @@ async function validarSolicitacaoFirestore(db, { uid, agendamentoId, acao }) {
 
     if (dados.reagendamentoPixOperacaoPendente) {
       throw new ErroCancelamento(409, "Reagendamento PIX ainda em processamento", true);
+    }
+
+    if (acao.tipo === "cliente" && STATUS_ATIVOS.has(texto(dados.status)) && !horarioFuturo(dados.data, dados.horario)) {
+      throw new ErroCancelamento(409, "Atendimento iniciado ou passado: somente a profissional pode cancelar", true);
     }
 
     const cobrancaId = texto(dados.pixCobrancaId);
