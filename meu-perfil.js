@@ -1,3 +1,4 @@
+import { criarModalDetalhesAgendamento, camposBasicosDetalhes, camposFinanceirosDetalhes, acoesClienteDetalhes, rotuloStatusDetalhes, formatarDataDetalhes } from "./agendamentoDetalhes.mjs?v=1";
 import { executarAcaoAgendamento } from "./agendamentosApi.js";
 import { auth, db } from "./firebase-config.js";
 import { webhookUrl } from "./config.js";
@@ -16,12 +17,13 @@ import {
   getDocs,
   query,
   where,
-  updateDoc,
   addDoc,
 } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
 let containerAtendimentos = null;
 let filtroAtivo = "agendados";
+let nomeContaAtual = "Cliente";
+let detalhesCliente = null;
 
 // Pausa temporária do reagendamento pela cliente. Alterar para true quando autorizado.
 const EXIBIR_REAGENDAMENTO_CLIENTE = false;
@@ -38,7 +40,8 @@ function limparContainers() {
 function obterGrupoStatus(status) {
   const statusNormalizado = String(status || "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace("concluído", "concluido");
 
   if (
     statusNormalizado === "agendado" ||
@@ -162,7 +165,7 @@ async function resolveNomeServicoVisual(dados) {
     try {
       const servicoRef = doc(db, "servicos", dados.idServico);
       const servicoSnap = await getDoc(servicoRef);
-      if (servicoSnap.exists) {
+      if (servicoSnap.exists()) {
         const nome = servicoSnap.data().nome || "Serviço Agendado";
          return nome;
       }
@@ -267,7 +270,7 @@ function formatarDataCancelamento(data) {
 function criarLinkWhatsappAgendamento({ titulo, data, horario, observacoes }) {
   // Usa os dados do próprio agendamento, sem depender do cache de confirmação.
   const nomeAtual =
-    document.getElementById("nome-cliente")?.textContent?.trim() ||
+    (nomeContaAtual !== "Cliente" ? nomeContaAtual : "") ||
     auth.currentUser?.displayName ||
     "Não informado";
   const linhasMensagem = [
@@ -424,291 +427,156 @@ function horarioFuturo(data, horario, agora = Date.now()) {
   return Boolean(inicio && inicio.getTime() > agora);
 }
 
-function criarCardAtivo({
-  titulo,
-  data,
-  horario,
-  id,
-  idServico,
-  observacoes,
-  status: statusAgendamento,
-}) {
-  const card = document.createElement("article");
-  card.className = "perfil-card perfil-card--confirmed";
-  card.dataset.grupoStatus = "agendados";
-  card.dataset.status = statusAgendamento || "agendado";
-
-  const content = document.createElement("div");
-  const title = document.createElement("p");
-  title.className = "perfil-card-title";
-  title.textContent = titulo;
-  const status = document.createElement("p");
-  status.className = "perfil-card-status";
-  status.textContent =
-    statusAgendamento === "reagendado" ? "Reagendado" : "Agendado";
-  if (statusAgendamento === "reagendado")
-    status.style.color = "var(--color-secondary)";
-
-  content.appendChild(title);
-  content.appendChild(status);
-
-  const meta = document.createElement("div");
-  meta.className = "perfil-card-meta";
-  const dateEl = document.createElement("span");
-  dateEl.className = "perfil-card-date";
-  dateEl.textContent = data;
-  const timeEl = document.createElement("span");
-  timeEl.className = "perfil-card-time";
-  timeEl.textContent = horario;
-  meta.appendChild(dateEl);
-  meta.appendChild(timeEl);
-
-  // Container de ações para isolar cliques
-  const actions = document.createElement("div");
-  actions.className = "perfil-card-actions";
-  actions.style.display = "flex";
-  actions.style.gap = "8px";
-  actions.style.marginTop = "12px";
-
-  // Mesmo CTA da tela de confirmação, mas com os dados deste agendamento.
-  const whatsappButton = document.createElement("a");
-  whatsappButton.className = "perfil-button perfil-button--whatsapp";
-  whatsappButton.href = criarLinkWhatsappAgendamento({
-    titulo,
-    data,
-    horario,
+function obterDetalhesCliente(agendamento) {
+  const { titulo, data, horario, status, dados, observacoes } = agendamento;
+  return {
+    nome: nomeContaAtual,
+    campos: [
+      ...camposBasicosDetalhes({ servico: titulo, status, data, horario }),
+      ...camposFinanceirosDetalhes(dados),
+    ],
     observacoes,
-  });
-  whatsappButton.target = "_blank";
-  whatsappButton.rel = "noopener noreferrer";
-  whatsappButton.setAttribute("aria-label", `Enviar dados de ${titulo} pelo WhatsApp`);
-  whatsappButton.innerHTML = `
-    <span class="perfil-whatsapp-conteudo">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M20 11.6C20 16.2 16.3 20 11.7 20C10.2 20 8.8 19.6 7.6 18.9L4 20L5.1 16.5C4.4 15.2 4 13.8 4 12.3C4 7.7 7.7 4 12.3 4C16.8 4 20 7.4 20 11.6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-        <path d="M9 8.5C9.3 10.7 11.2 13.3 14.8 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-      </svg>
-      <span>Enviar pelo WhatsApp</span>
-    </span>
-    <svg class="perfil-whatsapp-seta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  `;
-
-  const secondaryActions = document.createElement("div");
-  secondaryActions.className = "perfil-card-actions-secondary";
-
-  const rebookButton = document.createElement("button");
-  rebookButton.className = "perfil-button btn-reagendar";
-  rebookButton.textContent = "Reagendar";
-  rebookButton.onclick = () => {
-    window.location.href = `agendamento.html?id=${idServico}&reagendar=${id}`;
   };
+}
 
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.className = "perfil-button btn-cancelar";
-  cancelButton.textContent = "Cancelar";
-
-  cancelButton.addEventListener("click", async () => {
-    if (!horarioFuturo(data, horario)) return;
-    const confirmado = await exibirModalCancelamento({
-      titulo: "Cancelar agendamento?",
-      mensagem: `Deseja cancelar ${titulo}, no dia ${formatarDataCancelamento(data)}, às ${horario}?`,
-      exigirConfirmacao: true,
+function abrirDetalhesCliente(agendamento) {
+  if (!detalhesCliente) {
+    detalhesCliente = criarModalDetalhesAgendamento();
+    detalhesCliente.elemento.addEventListener("click", (evento) => {
+      const botao = evento.target.closest("[data-modal-action]");
+      const atual = detalhesCliente.elemento.agendamentoAtual;
+      if (!botao || !atual) return;
+      if (botao.dataset.modalAction === "whatsapp") {
+        window.open(criarLinkWhatsappAgendamento(atual), "_blank", "noopener,noreferrer");
+      }
+      if (botao.dataset.modalAction === "reagendar" && EXIBIR_REAGENDAMENTO_CLIENTE &&
+          horarioFuturo(atual.data, atual.horario) && atual.idServico) {
+        const parametros = new URLSearchParams({ id: atual.idServico, reagendar: atual.id });
+        window.location.href = `agendamento.html?${parametros}`;
+      }
+      if (botao.dataset.modalAction === "cancelar" &&
+          horarioFuturo(atual.data, atual.horario) &&
+          ["agendado", "confirmado", "reagendado"].includes(atual.status)) {
+        detalhesCliente.fechar();
+        void cancelarAgendamentoCliente(atual);
+      }
     });
+  }
+  detalhesCliente.elemento.agendamentoAtual = agendamento;
+  detalhesCliente.abrir(obterDetalhesCliente(agendamento), acoesClienteDetalhes({
+    status: agendamento.status,
+    futuro: horarioFuturo(agendamento.data, agendamento.horario),
+    permitirReagendar: EXIBIR_REAGENDAMENTO_CLIENTE,
+  }));
+}
 
-    if (!confirmado) return;
-
-    cancelButton.disabled = true;
-    cancelButton.textContent = "Cancelando...";
-
-    try {
-      // Mantém a ação original no backend.
-      const cancelamento = await executarAcaoAgendamento(auth, {
-        agendamentoId: id,
-        acao: "cancelar_cliente",
-      });
-
-      // Mantém o registro de notificação existente.
-      const eventPayloadCancelCliente = {
-        tipo: "cancelamento_cliente",
-        clienteId: auth.currentUser?.uid || null,
-        agendamentoId: id,
-        processado: false,
-        timestamp: new Date().toISOString(),
-      };
-
-      if (cancelamento.firestoreCancelado) {
-        try {
-          await addDoc(
-            collection(db, "eventos_notificacao"),
-            eventPayloadCancelCliente,
-          );
-        } catch (erroNotificacao) {
-          console.warn(
-            "Cancelamento salvo, mas o aviso externo não foi registrado:",
-            erroNotificacao,
-          );
-        }
-
-        (async () => {
-          try {
-            await fetch(webhookUrl, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(eventPayloadCancelCliente),
-            });
-          } catch (err) {
-            console.error(
-              "Falha ao comunicar o cancelamento ao webhook existente:",
-              err,
-            );
-          }
-        })();
-      }
-
-      // Resultado personalizado, sem alert nativo.
-      let tituloResultado = "Agendamento cancelado!";
-      let mensagemResultado = "Agendamento cancelado com sucesso!";
-
-      if (cancelamento.cancelamentoPendente) {
-        tituloResultado = "Cancelamento em andamento";
-
-        mensagemResultado = cancelamento.firestoreCancelado
-          ? "O cancelamento foi registrado. A liberação do horário está sendo concluída em segundo plano."
-          : "Sua solicitação foi recebida e será concluída após a sincronização dos sistemas.";
-      } else if (cancelamento.pixPago) {
-        mensagemResultado =
-          "Agendamento cancelado. O sinal PIX continua registrado como pago. Eventual reembolso deverá ser tratado diretamente com a profissional.";
-      }
-
-      await exibirModalCancelamento({
-        titulo: tituloResultado,
-        mensagem: mensagemResultado,
-        sucesso:
-          cancelamento.firestoreCancelado === true &&
-          !cancelamento.cancelamentoPendente,
-      });
-
-      if (cancelamento.firestoreCancelado) {
-        card.remove();
-
-        if (auth.currentUser) {
-          await carregarAgendamentos(auth.currentUser.uid);
-        }
-      } else {
-        cancelButton.disabled = false;
-        cancelButton.textContent = "Cancelar";
-      }
-    } catch (error) {
-      console.error("Erro ao cancelar agendamento:", error);
-
-      await exibirModalCancelamento({
-        titulo: "Não foi possível cancelar",
-        mensagem:
-          "Ocorreu um problema ao cancelar seu agendamento. Tente novamente mais tarde.",
-      });
-
-      cancelButton.disabled = false;
-      cancelButton.textContent = "Cancelar";
-    }
+async function cancelarAgendamentoCliente(agendamento) {
+  const { titulo, data, horario, id } = agendamento;
+  const confirmado = await exibirModalCancelamento({
+    titulo: "Cancelar agendamento?",
+    mensagem: `Deseja cancelar ${titulo}, no dia ${formatarDataCancelamento(data)}, às ${horario}?`,
+    exigirConfirmacao: true,
   });
-
-  if (EXIBIR_REAGENDAMENTO_CLIENTE) {
-    secondaryActions.appendChild(rebookButton);
+  if (!confirmado) {
+    abrirDetalhesCliente(agendamento);
+    return;
   }
-  if (horarioFuturo(data, horario)) secondaryActions.appendChild(cancelButton);
-  actions.appendChild(whatsappButton);
-  actions.appendChild(secondaryActions);
-
-  card.appendChild(content);
-  card.appendChild(meta);
-  card.appendChild(actions);
-
-  return card;
+  try {
+    const cancelamento = await executarAcaoAgendamento(auth, { agendamentoId: id, acao: "cancelar_cliente" });
+    if (cancelamento.firestoreCancelado) {
+      const evento = {
+        tipo: "cancelamento_cliente", clienteId: auth.currentUser?.uid || null,
+        agendamentoId: id, processado: false, timestamp: new Date().toISOString(),
+      };
+      try {
+        await addDoc(collection(db, "eventos_notificacao"), evento);
+      } catch (erro) {
+        console.warn("Cancelamento salvo, mas o aviso externo não foi registrado:", erro);
+      }
+      if (webhookUrl) {
+        void fetch(webhookUrl, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(evento),
+        }).catch((erro) => console.warn("Falha ao comunicar o cancelamento:", erro));
+      }
+    }
+    let tituloResultado = "Agendamento cancelado!";
+    let mensagemResultado = "Agendamento cancelado com sucesso!";
+    if (cancelamento.cancelamentoPendente) {
+      tituloResultado = "Cancelamento em andamento";
+      mensagemResultado = cancelamento.firestoreCancelado
+        ? "O cancelamento foi registrado. A liberação do horário está sendo concluída em segundo plano."
+        : "Sua solicitação foi recebida e será concluída após a sincronização dos sistemas.";
+    } else if (cancelamento.pixPago) {
+      mensagemResultado = "Agendamento cancelado. O sinal PIX continua registrado como pago. Eventual reembolso deverá ser tratado diretamente com a profissional.";
+    }
+    await exibirModalCancelamento({
+      titulo: tituloResultado, mensagem: mensagemResultado,
+      sucesso: cancelamento.firestoreCancelado === true && !cancelamento.cancelamentoPendente,
+    });
+    if (cancelamento.firestoreCancelado && auth.currentUser) {
+      await carregarAgendamentos(auth.currentUser.uid);
+    } else if (!cancelamento.firestoreCancelado) {
+      abrirDetalhesCliente(agendamento);
+    }
+  } catch (erro) {
+    console.error("Erro ao cancelar agendamento:", erro);
+    await exibirModalCancelamento({
+      titulo: "Não foi possível cancelar",
+      mensagem: "Ocorreu um problema ao cancelar seu agendamento. Tente novamente mais tarde.",
+    });
+    abrirDetalhesCliente(agendamento);
+  }
 }
 
-function criarCardHistorico({
-  titulo,
-  data,
-  horario,
-  status: statusAgendamento,
-}) {
+function criarCardAgendamento(agendamento, proximo = false) {
+  const grupo = obterGrupoStatus(agendamento.status);
   const card = document.createElement("article");
-  card.className = "perfil-card perfil-card--history";
-  card.dataset.grupoStatus = obterGrupoStatus(statusAgendamento);
-
-  card.dataset.status = statusAgendamento || "";
-
-  let labelStatus = "Realizado";
-  let corStatus = "#2a7a4a";
-
-  if (statusAgendamento === "concluido") {
-    // Novo status 'concluido'
-    labelStatus = "Concluído";
-    corStatus = "#2a7a4a";
-  } else if (statusAgendamento.startsWith("cancelado")) {
-    labelStatus =
-      statusAgendamento === "cancelado_cliente"
-        ? "Cancelado por Você"
-        : "Cancelado pela Profissional";
-    corStatus = "#b53f60";
+  card.className = `perfil-card ${grupo === "agendados" ? "perfil-card--confirmed" : "perfil-card--history"}`;
+  card.dataset.grupoStatus = grupo;
+  card.dataset.status = agendamento.status;
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "perfil-card-abrir";
+  botao.setAttribute("aria-label", `Detalhes de ${agendamento.titulo}, ${formatarDataDetalhes(agendamento.data)}, às ${agendamento.horario}`);
+  const texto = document.createElement("span");
+  texto.className = "perfil-card-conteudo";
+  if (proximo) {
+    const destaque = document.createElement("span");
+    destaque.className = "perfil-card-proximo";
+    destaque.textContent = "Próximo atendimento";
+    texto.append(destaque);
   }
-
-  if (statusAgendamento === "reagendado") {
-    // Reagendado no histórico
-    labelStatus = "Reagendado";
-    corStatus = "#d97706";
-  }
-
-  const historyRow = document.createElement("div");
-  historyRow.className = "perfil-card-history-row";
-  const checkbox = document.createElement("span");
-  checkbox.className = "perfil-card-checkbox";
-  checkbox.setAttribute("aria-hidden", "true");
-  checkbox.textContent = "✓";
-  const title = document.createElement("p");
-  title.className = "perfil-card-title";
-  title.textContent = titulo;
-  historyRow.appendChild(checkbox);
-  historyRow.appendChild(title);
-
-  const meta = document.createElement("div");
+  const titulo = document.createElement("strong");
+  titulo.className = "perfil-card-title";
+  titulo.textContent = agendamento.titulo;
+  const status = document.createElement("span");
+  status.className = "perfil-card-status";
+  status.textContent = rotuloStatusDetalhes(agendamento.status);
+  const meta = document.createElement("span");
   meta.className = "perfil-card-meta";
-  const dateEl = document.createElement("span");
-  dateEl.className = "perfil-card-date";
-  dateEl.textContent = data;
-  const timeEl = document.createElement("span");
-  timeEl.className = "perfil-card-time";
-  timeEl.textContent = horario;
-  meta.appendChild(dateEl);
-  meta.appendChild(timeEl);
-
-  const status = document.createElement("p");
-  status.className = "perfil-card-status perfil-card-status--done";
-  status.textContent = labelStatus;
-  status.style.color = corStatus;
-
-  card.appendChild(historyRow);
-  card.appendChild(meta);
-  card.appendChild(status);
-
+  for (const valor of [formatarDataDetalhes(agendamento.data), agendamento.horario]) {
+    const item = document.createElement("span");
+    item.className = "perfil-card-date";
+    item.textContent = valor;
+    meta.append(item);
+  }
+  texto.append(titulo, status, meta);
+  const seta = document.createElement("span");
+  seta.className = "perfil-card-seta";
+  seta.textContent = "›";
+  seta.setAttribute("aria-hidden", "true");
+  botao.append(texto, seta);
+  botao.addEventListener("click", () => abrirDetalhesCliente(agendamento));
+  card.append(botao);
   return card;
 }
 
-function criarCardVazio(mensagem, historico = false) {
-  const card = document.createElement("article");
-  card.className = `perfil-card ${historico ? "perfil-card--history" : "perfil-card--confirmed"}`;
-
-  const message = document.createElement("p");
-  message.className = "perfil-empty-message";
-  message.textContent = mensagem;
-
-  card.appendChild(message);
-  return card;
+function estadoListaAgendamentos(mensagem = "", erro = false) {
+  const estado = document.getElementById("perfil-agendamentos-estado");
+  if (!estado) return;
+  estado.hidden = !mensagem;
+  document.getElementById("perfil-agendamentos-mensagem").textContent = mensagem;
+  document.getElementById("perfil-agendamentos-tentar").hidden = !erro;
 }
 
 async function carregarAgendamentos(uid) {
@@ -729,6 +597,8 @@ async function carregarAgendamentos(uid) {
     return;
   }
 
+  estadoListaAgendamentos("Carregando seus agendamentos…");
+  containerAtendimentos.setAttribute("aria-busy", "true");
   try {
     const agendamentosRef = collection(db, "agendamentos");
 
@@ -740,6 +610,8 @@ async function carregarAgendamentos(uid) {
       getDocs(query(agendamentosRef, where("idCliente", "==", uidBusca))),
     ]);
 
+    if (auth.currentUser?.uid !== uidBusca) return;
+    estadoListaAgendamentos();
     const documentosProprios = new Map();
     for (const resultado of [porClienteId, porIdCliente]) {
       resultado.forEach((documento) => {
@@ -761,12 +633,16 @@ async function carregarAgendamentos(uid) {
       return;
     }
 
-    // Ordena os agendamentos (ex: por data de criação, do mais recente para o mais antigo)
     mergedDocs.sort((a, b) => {
-      const dataA = a.data().dataCriacao?.seconds || 0;
-      const dataB = b.data().dataCriacao?.seconds || 0;
-      return dataB - dataA; // Ordem decrescente
+      const x = a.data(), y = b.data();
+      const ativoX = obterGrupoStatus(x.status || "agendado") === "agendados";
+      const ativoY = obterGrupoStatus(y.status || "agendado") === "agendados";
+      if (ativoX !== ativoY) return ativoX ? -1 : 1;
+      const chaveX = `${x.data || ""}T${x.horario || ""}`;
+      const chaveY = `${y.data || ""}T${y.horario || ""}`;
+      return ativoX ? chaveX.localeCompare(chaveY) : chaveY.localeCompare(chaveX);
     });
+    let proximoMarcado = false;
 
     // Os candidatos da sugestão são concluídos/realizados, nunca reservas ativas.
     const candidatosManutencao = [];
@@ -788,6 +664,7 @@ async function carregarAgendamentos(uid) {
       }
 
        const nomeServicoVisual = await resolveNomeServicoVisual(dados);
+      if (auth.currentUser?.uid !== uidBusca) return;
       const statusManutencao = String(dados.status || "").trim().toLowerCase();
       if (statusManutencao === "concluido" || statusManutencao === "realizado") {
         candidatosManutencao.push({
@@ -809,22 +686,14 @@ async function carregarAgendamentos(uid) {
           typeof (dados.observacoes || dados.observacao) === "string"
             ? (dados.observacoes || dados.observacao).trim()
             : "",
-        status: dados.status || "agendado",
+        status: String(dados.status || "agendado").trim().toLowerCase(),
+        dados,
       };
-
-       if (
-        agendamentoData.status === "agendado" ||
-        agendamentoData.status === "reagendado" ||
-        agendamentoData.status === "confirmado"
-      ) {
-         containerAtendimentos.appendChild(criarCardAtivo(agendamentoData));
-      } else if (
-        agendamentoData.status === "realizado" ||
-        agendamentoData.status === "cancelado_cliente" ||
-        agendamentoData.status === "cancelado_profissional" ||
-        agendamentoData.status === "concluido"
-      ) {
-         containerAtendimentos.appendChild(criarCardHistorico(agendamentoData));
+      if (obterGrupoStatus(agendamentoData.status) !== "outros") {
+        const proximo = !proximoMarcado && obterGrupoStatus(agendamentoData.status) === "agendados" &&
+          horarioFuturo(agendamentoData.data, agendamentoData.horario);
+        if (proximo) proximoMarcado = true;
+        containerAtendimentos.appendChild(criarCardAgendamento(agendamentoData, proximo));
       } else {
         console.warn("Um agendamento possui status não reconhecido.");
       }
@@ -843,7 +712,14 @@ async function carregarAgendamentos(uid) {
       }
     }
   } catch (error) {
-    console.error("Não foi possível carregar os agendamentos da conta.");
+    if (auth.currentUser?.uid === uidBusca) {
+      estadoListaAgendamentos("Não foi possível carregar seus agendamentos.", true);
+      const vazio = document.getElementById("perfil-filter-empty");
+      if (vazio) vazio.hidden = true;
+    }
+    console.error("Não foi possível carregar os agendamentos da conta.", error);
+  } finally {
+    containerAtendimentos.setAttribute("aria-busy", "false");
   }
 }
 
@@ -902,6 +778,9 @@ document.addEventListener("DOMContentLoaded", () => {
   containerAtendimentos = document.getElementById("container-atendimentos");
 
   configurarFiltrosAtendimentos();
+  document.getElementById("perfil-agendamentos-tentar")?.addEventListener("click", () => {
+    if (auth.currentUser) void carregarAgendamentos(auth.currentUser.uid);
+  });
 
   /* =========================================================
      NAVEGAÇÃO INFERIOR
@@ -913,44 +792,25 @@ document.addEventListener("DOMContentLoaded", () => {
     '[data-navigation="profile"]',
   );
 
-  function atualizarNavegacaoPerfil() {
-    const agendaAtiva = window.location.hash === "#meus-agendamentos";
-
-    if (agendaNavigation) {
-      agendaNavigation.classList.toggle(
-        "client-navigation-item--active",
-        agendaAtiva,
-      );
-
-      if (agendaAtiva) {
-        agendaNavigation.setAttribute("aria-current", "page");
-      } else {
-        agendaNavigation.removeAttribute("aria-current");
-      }
-    }
-
-    if (profileNavigation) {
-      profileNavigation.classList.toggle(
-        "client-navigation-item--active",
-        !agendaAtiva,
-      );
-
-      if (!agendaAtiva) {
-        profileNavigation.setAttribute("aria-current", "page");
-      } else {
-        profileNavigation.removeAttribute("aria-current");
-      }
-    }
+  // Links antigos continuam levando à nova página de agendamentos.
+  if (window.location.pathname.endsWith("/meu-perfil.html") && window.location.hash === "#meus-agendamentos") {
+    window.location.replace("meus-agendamentos.html");
+    return;
   }
-
-  window.addEventListener("hashchange", atualizarNavegacaoPerfil);
-
-  atualizarNavegacaoPerfil();
+  const agendaAtiva = document.body.dataset.page === "meus-agendamentos";
+  if (agendaNavigation && profileNavigation) {
+    agendaNavigation.classList.toggle("client-navigation-item--active", agendaAtiva);
+    profileNavigation.classList.toggle("client-navigation-item--active", !agendaAtiva);
+    (agendaAtiva ? agendaNavigation : profileNavigation).setAttribute("aria-current", "page");
+    (agendaAtiva ? profileNavigation : agendaNavigation).removeAttribute("aria-current");
+  }
 
   const logoutButton = document.getElementById("logout-button");
 
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
+      detalhesCliente?.fechar();
+      window.location.replace("login.html");
       return;
     }
 
@@ -972,6 +832,7 @@ document.addEventListener("DOMContentLoaded", () => {
       dadosCliente.nome || user.displayName || "Cliente",
     ).trim();
 
+    nomeContaAtual = userName;
     const userEmail = dadosCliente.email || user.email || "";
 
     const userPhone =

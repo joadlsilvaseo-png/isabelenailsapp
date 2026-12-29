@@ -119,6 +119,7 @@ function projecaoAgendamento(snapshot) {
   const dados = snapshot.data() || {};
   return {
     id: snapshot.id,
+    agendamentoId: snapshot.id,
     date: dataValor(dados.data || dados.dataAgendamento || dados.date),
     time: texto(dados.horario || dados.hora || dados.time, 20),
     service: texto(
@@ -379,6 +380,7 @@ async function obterPerfil({ db, pool, uid, auth }) {
             : "Reserva PIX cancelada";
     return {
       id: `pix-${row.agendamento_id || `${row.data_servico}-${inicio}`}`,
+      agendamentoId: null,
       date: row.data_servico,
       time,
       service: nomesServicos.get(row.servico_id) || "Serviço não informado",

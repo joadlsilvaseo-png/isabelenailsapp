@@ -121,91 +121,39 @@ test("manutenção consecutiva reinicia 21 dias; remoção concluída encerra o 
   ])?.dataSugeridaISO, "2026-12-11");
 });
 
-test("integra o card no perfil sem alterar o formato das datas existentes", async () => {
-  const html = await readFile(new URL("../meu-perfil.html", import.meta.url), "utf8");
-  const js = await readFile(new URL("../meu-perfil.js", import.meta.url), "utf8");
-  const css = await readFile(new URL("../meu-perfil.css", import.meta.url), "utf8");
-
-  const summaryPos = html.indexOf('class="perfil-summary"');
-  const maintenancePos = html.indexOf('id="perfil-manutencao"');
-  const attendancesPos = html.indexOf('id="meus-agendamentos"');
-  assert.ok(summaryPos >= 0 && maintenancePos > summaryPos && attendancesPos > maintenancePos);
-  assert.match(html, /href="principal\.html#services-title"[^>]+class="perfil-novo-agendamento"/);
-  assert.match(html, /id="perfil-manutencao-data"/);
-  assert.match(html, /id="perfil-manutencao-ultimo"/);
-  assert.match(html, /id="perfil-manutencao-tipo"/);
-  assert.match(js, /ehProcedimentoCicloGel/);
-  assert.match(html, /Sugestão de manutenção/);
-  assert.match(html, /Data sugerida · não é agendamento/);
-  assert.match(html, /Escolher data da manutenção/);
-  assert.match(html, /Essa data não é um atendimento marcado/);
-  assert.match(css, /\.perfil-manutencao-data-legenda/);
+test("sugestão e histórico ficam em Meus Agendamentos, com perfil separado", async () => {
+  const [perfil, agenda, js, css] = await Promise.all([
+    readFile(new URL("../meu-perfil.html", import.meta.url), "utf8"),
+    readFile(new URL("../meus-agendamentos.html", import.meta.url), "utf8"),
+    readFile(new URL("../meu-perfil.js", import.meta.url), "utf8"),
+    readFile(new URL("../meu-perfil.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(perfil, /class="perfil-summary"/);
+  assert.match(perfil, /href="termos.html"/);
+  assert.match(perfil, /id="logout-button"/);
+  assert.doesNotMatch(perfil, /id="container-atendimentos"/);
+  assert.match(perfil, /href="meus-agendamentos.html"/);
+  const sugestao = agenda.indexOf('id="perfil-manutencao"');
+  const atendimentos = agenda.indexOf('id="meus-agendamentos"');
+  const avaliacao = agenda.indexOf('class="avaliacao-google"');
+  assert.ok(sugestao >= 0 && atendimentos > sugestao && avaliacao > atendimentos);
+  assert.match(agenda, /href="principal\.html#services-title"[^>]+class="perfil-novo-agendamento"/);
+  assert.match(agenda, /id="perfil-manutencao-data"/);
+  assert.match(agenda, /Data sugerida · não é agendamento/);
+  assert.match(agenda, /Escolher data da manutenção/);
+  assert.match(agenda, /Essa data não é um atendimento marcado/);
   assert.match(js, /encontrarManutencaoSugerida\(/);
   assert.match(js, /renderizarSugestaoManutencao\(/);
-  assert.match(js, /dados\.data \|\| "--\/--"/);
   assert.match(css, /\.perfil-manutencao\[hidden\]/);
   assert.match(css, /\.perfil-novo-agendamento/);
 });
 
-test("Meu Perfil só apresenta o convite Google com histórico concluído", async () => {
-  const html = await readFile(new URL("../meu-perfil.html", import.meta.url), "utf8");
-  const inicio = html.indexOf('id="meus-agendamentos"');
-  const avaliacao = html.indexOf('class="avaliacao-google"', inicio);
-  const rodape = html.indexOf('class="perfil-footer"', inicio);
-  assert.ok(inicio >= 0 && avaliacao > inicio && rodape > avaliacao);
-  const trecho = html.slice(avaliacao, rodape);
+test("convite Google depende de histórico concluído na agenda", async () => {
+  const html = await readFile(new URL("../meus-agendamentos.html", import.meta.url), "utf8");
   const js = await readFile(new URL("../meu-perfil.js", import.meta.url), "utf8");
   assert.match(html, /id="perfil-avaliacao-google" class="avaliacao-google"[^>]*hidden>/);
   assert.match(js, /clienteTemAtendimentoConcluido\(mergedDocs, uidBusca\)/);
-  assert.match(trecho, /href="https:\/\/g\.page\/r\/CVxYoLzta8eSECE\/review"/);
-  assert.match(trecho, /target="_blank" rel="noopener noreferrer"/);
-  assert.match(trecho, /Avaliar no Google/);
-  assert.match(html, /id="perfil-avaliacao-google" class="avaliacao-google"[^>]*hidden>/);
-  assert.match(html, /avaliacoes-google\.css\?v=1/);
-});
-
-test("controle temporário do reagendamento na interface preserva cancelar e WhatsApp", async () => {
-  const js = await readFile(new URL("../meu-perfil.js", import.meta.url), "utf8");
-  const inicio = js.indexOf("function criarCardAtivo(");
-  const inicioHorario = js.indexOf("function horarioFuturo(");
-  const fim = js.indexOf("function criarCardHistorico(", inicio);
-  assert.ok(inicioHorario >= 0 && inicio > inicioHorario && fim > inicio);
-  const flag = js.match(/const EXIBIR_REAGENDAMENTO_CLIENTE = (true|false);/);
-  assert.ok(flag);
-
-  function criarElemento() {
-    return {
-      children: [],
-      dataset: {},
-      style: {},
-      appendChild(el) { this.children.push(el); },
-      setAttribute() {},
-      addEventListener() {},
-    };
-  }
-  const document = { createElement: criarElemento };
-  const window = { location: { href: "" } };
-  const criarCard = (exibir, data = "2099-12-20") => new Function(
-    "document", "window", "criarLinkWhatsappAgendamento", "EXIBIR_REAGENDAMENTO_CLIENTE",
-    "instanteAgendamentoSaoPaulo",
-    js.slice(inicioHorario, fim) + "\nreturn criarCardAtivo;"
-  )(document, window, () => "#whatsapp", exibir, instanteAgendamentoSaoPaulo)({
-    titulo: "Manicure", data, horario: "09:00",
-    id: "agendamento-teste", idServico: "servico-teste", status: "agendado",
-  });
-  const obterAcoes = (card) => card.children.find((el) => el.className === "perfil-card-actions");
-  const configurado = obterAcoes(criarCard(flag[1] === "true"));
-  assert.deepEqual(configurado.children[1].children.map((el) => el.textContent),
-    flag[1] === "true" ? ["Reagendar", "Cancelar"] : ["Cancelar"]);
-  const oculto = obterAcoes(criarCard(false));
-  assert.ok(oculto.children[0].className.includes("perfil-button--whatsapp"));
-  assert.deepEqual(oculto.children[1].children.map((el) => el.textContent), ["Cancelar"]);
-  assert.deepEqual(obterAcoes(criarCard(false, "2020-12-20")).children[1].children, []);
-  const visivel = obterAcoes(criarCard(true));
-  assert.deepEqual(visivel.children[1].children.map((el) => el.textContent), ["Reagendar", "Cancelar"]);
-  visivel.children[1].children[0].onclick();
-  assert.equal(window.location.href, "agendamento.html?id=servico-teste&reagendar=agendamento-teste");
-  const admin = await readFile(new URL("../admin-agendamentos.js", import.meta.url), "utf8");
-  assert.match(admin, /label: "Reagendar atendimento"/);
-  assert.match(admin, /origem: "admin"/);
+  assert.match(html, /href="https:\/\/g\.page\/r\/CVxYoLzta8eSECE\/review"/);
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /Avaliar no Google/);
 });

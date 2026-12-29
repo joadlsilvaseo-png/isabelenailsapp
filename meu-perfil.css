@@ -1740,3 +1740,18 @@ button {
     font-size: 12px;
   }
 }
+
+/* Lista de agendamentos e acesso aos detalhes */
+.perfil-card-abrir {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.perfil-card-conteudo { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.perfil-card-conteudo .perfil-card-status, .perfil-card-conteudo .perfil-card-meta { margin: 0; }
+.perfil-card-proximo { font-size: 10px; font-weight: 600; color: #8a4d64; }
+.perfil-card-seta { font-size: 23px; color: #8a4d64; flex: 0 0 auto; }
+.perfil-agenda-atalho { margin-bottom: 8px; }
+
+.perfil-agendamentos-estado[hidden], #perfil-agendamentos-tentar[hidden] { display: none !important; }
+.perfil-agendamentos-estado { color: #754457; font-size: 13px; line-height: 1.5; }
+#perfil-agendamentos-tentar { margin-top: 8px; padding: 8px 13px; border: 0; border-radius: 999px; color: white; background: #762d49; cursor: pointer; }

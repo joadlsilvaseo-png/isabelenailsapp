@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const base = new URL("../", import.meta.url);
-const [html, js, css, sw] = await Promise.all([
+const [html, js, css, sw, detalhes, estiloDetalhes] = await Promise.all([
   readFile(new URL("admin-agendamentos.html", base), "utf8"),
   readFile(new URL("admin-agendamentos.js", base), "utf8"),
   readFile(new URL("admin-agendamentos.css", base), "utf8"),
   readFile(new URL("service-worker.js", base), "utf8"),
+  readFile(new URL("agendamentoDetalhes.mjs", base), "utf8"),
+  readFile(new URL("agendamentoDetalhes.css", base), "utf8"),
 ]);
 
 test("somente o grupo técnico confirmado/reagendado aparece como Agendados na interface", () => {
@@ -34,19 +36,21 @@ test("foto personalizada autenticada precede foto HTTPS, com iniciais como fallb
   assert.match(js, /URL\.revokeObjectURL\(fotoModalAgendamentoUrl\)/);
   assert.match(js, /versao === versaoFotoModalAgendamento/);
   assert.match(js, /exibirAvatarClienteNoModal\(/);
-  assert.match(css, /\.admin-modal-client \.admin-modal-client-avatar/);
-  assert.match(css, /font-size: 15px/);
+  assert.match(js, /querySelector\("\.agendamento-detalhes-avatar"\)/);
+  assert.match(estiloDetalhes, /\.agendamento-detalhes-avatar img/);
+  assert.match(detalhes, /agendamento-detalhes-avatar/);
 });
 
 test("Alterar Serviço só é exibido com liberação explícita da API", () => {
   assert.match(js, /let alterarServicoDisponivel = false/);
   assert.match(js, /alterarServicoDisponivel = await consultarLiberacaoAlterarServicoApi\(auth\)/);
-  assert.match(js, /alterarServicoDisponivel && \["confirmado", "reagendado"\]\.includes\(status\)/);
+  assert.match(js, /alterarServicoDisponivel,/);
+  assert.match(detalhes, /alterarServicoDisponivel && \["confirmado", "reagendado"\]\.includes\(estado\)/);
   assert.match(js, /if \(!alterarServicoDisponivel\) throw new Error/);
 });
 
 test("cache PWA e JS/CSS foram atualizados", () => {
-  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.7/);
+  assert.match(html, /admin-agendamentos\.js\?v=1\.0\.8/);
   assert.match(html, /admin-agendamentos\.css\?v=1\.0\.7/);
   assert.match(sw, /CACHE_VERSION = "v\d+"/);
   assert.match(sw, /\.\/admin-agendamentos\.js/);
@@ -55,12 +59,11 @@ test("cache PWA e JS/CSS foram atualizados", () => {
 
 test("reagendamento: status visual e resumo histórico não modificam Firestore", () => {
   assert.match(js, /import \{ ultimoReagendamentoVisual, statusVisualReagendamento \}/);
-  assert.match(js, /const historico = ultimoReagendamentoVisual\(agendamento\)/);
+  assert.match(js, /historico: ultimoReagendamentoVisual\(agendamento\)/);
   assert.match(js, /const marcaReagendamento = statusVisualReagendamento\(agendamento\)/);
-  assert.match(js, /Último reagendamento/);
-  assert.match(js, /Horário anterior/);
-  assert.match(js, /Horário atual/);
-  assert.match(js, /status do aplicativo não confirma a atualização do Google Agenda/);
-  assert.match(css, /\.admin-modal-reagendamento/);
+  assert.match(detalhes, /Último reagendamento/);
+  assert.match(detalhes, /Horário anterior/);
+  assert.match(detalhes, /Horário atual/);
+  assert.match(detalhes, /status do aplicativo não confirma a atualização do Google Agenda/);
   assert.match(sw, /"\.\/adminReagendamentoVisual\.mjs"/);
 });

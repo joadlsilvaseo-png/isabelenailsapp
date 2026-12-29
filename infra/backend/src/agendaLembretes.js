@@ -125,7 +125,7 @@ export function criarLembretesAgendamento(agendamento, versao, agora = new Date(
       agendamentoVersao: versao,
       titulo: "Lembrete de Agendamento 💅",
       mensagem: detalhes,
-      destino: "./meu-perfil.html",
+      destino: "./meus-agendamentos.html",
     }))
     .filter((lembrete) => lembrete.agendadoPara.getTime() > agoraMs);
 }

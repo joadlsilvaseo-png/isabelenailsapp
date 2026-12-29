@@ -51,6 +51,7 @@ function destinoSeguro(destino) {
       "/admin-agendamentos.html",
       "/admin-assistente.html",
       "/meu-perfil.html",
+      "/meus-agendamentos.html",
       "/principal.html",
     ];
 

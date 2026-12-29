@@ -30,7 +30,7 @@ test("cancelamento pela profissional informa a cliente em segunda pessoa com dat
   });
   assert.equal(evento.tipo, "cancelamento_profissional");
   assert.equal(evento.destinatario, "cliente");
-  assert.equal(evento.destino, "./meu-perfil.html");
+  assert.equal(evento.destino, "./meus-agendamentos.html");
   assert.equal(evento.mensagem,
     "Seu agendamento de Manicure em Gel, marcado para 04/12/2026 às 14:00, foi cancelado pela Isabele.");
 });
@@ -53,7 +53,7 @@ test("reagendamento pela profissional informa a cliente com origem e destino", (
     horario: "15:30", reagendadoPor: "admin-1"
   });
   assert.equal(evento.destinatario, "cliente");
-  assert.equal(evento.destino, "./meu-perfil.html");
+  assert.equal(evento.destino, "./meus-agendamentos.html");
   assert.equal(evento.mensagem,
     "Seu atendimento de Manicure em Gel foi reagendado pela Isabele. Anterior: 04/12/2026 às 14:00. Novo: 08/12/2026 às 15:30.");
 });

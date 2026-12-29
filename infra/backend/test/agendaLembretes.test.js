@@ -124,7 +124,7 @@ test("cria lembretes de 24h e 1h com texto e destino do perfil", () => {
   ]);
   assert.equal(lembretes[0].titulo, "Lembrete de Agendamento 💅");
   assert.equal(lembretes[0].mensagem, "Seu atendimento de Manicure está marcado para 07/11/2026, às 15:00. Estamos te esperando!");
-  assert.equal(lembretes[0].destino, "./meu-perfil.html");
+  assert.equal(lembretes[0].destino, "./meus-agendamentos.html");
 });
 
 test("não cria lembrete atrasado nem para agendamento que já começou", () => {

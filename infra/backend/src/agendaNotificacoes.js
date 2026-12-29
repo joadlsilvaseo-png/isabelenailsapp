@@ -30,7 +30,7 @@ export function identificarNotificacoesAgendamento(anterior, atual) {
           destinatario: "cliente",
           titulo: "Agendamento confirmado!",
           mensagem: `Seu pagamento PIX foi aprovado e seu atendimento está confirmado para ${atual.data}, às ${atual.horario}.`,
-          destino: "./meu-perfil.html"
+          destino: "./meus-agendamentos.html"
         },
         {
           tipo: "novo_agendamento_pix_admin",
@@ -48,7 +48,7 @@ export function identificarNotificacoesAgendamento(anterior, atual) {
           destinatario: "cliente",
           titulo: "Agendamento confirmado!",
           mensagem: `Seu atendimento está confirmado para ${atual.data}, às ${atual.horario}. Não foi necessário pagar sinal PIX.`,
-          destino: "./meu-perfil.html"
+          destino: "./meus-agendamentos.html"
         },
         {
           tipo: "novo_agendamento_isento_admin",
@@ -86,7 +86,7 @@ export function identificarNotificacoesAgendamento(anterior, atual) {
       destinatario: canceladoPelaCliente ? "admin" : "cliente",
       titulo: "Agendamento cancelado",
       mensagem,
-      destino: canceladoPelaCliente ? "./admin-agendamentos.html" : "./meu-perfil.html"
+      destino: canceladoPelaCliente ? "./admin-agendamentos.html" : "./meus-agendamentos.html"
     }];
   }
 
@@ -108,7 +108,7 @@ export function identificarNotificacoesAgendamento(anterior, atual) {
       destinatario: feitoPelaCliente ? "admin" : "cliente",
       titulo: "Agendamento reagendado",
       mensagem: `${introducao}${mudanca ? ` ${mudanca}` : ""}`,
-      destino: feitoPelaCliente ? "./admin-agendamentos.html" : "./meu-perfil.html"
+      destino: feitoPelaCliente ? "./admin-agendamentos.html" : "./meus-agendamentos.html"
     }];
   }
 
@@ -118,7 +118,7 @@ export function identificarNotificacoesAgendamento(anterior, atual) {
       destinatario: "cliente",
       titulo: "Agendamento confirmado",
       mensagem: `Seu atendimento foi confirmado: ${detalhes}.`,
-      destino: "./meu-perfil.html"
+      destino: "./meus-agendamentos.html"
     }];
   }
   return [];
