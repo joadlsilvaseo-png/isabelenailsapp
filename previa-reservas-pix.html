@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prévia de reservas PIX</title>
+  <link rel="stylesheet" href="reservasPixCliente.css?v=1">
+  <style>
+    body { margin: 0; background: linear-gradient(#591c31, #a85c77); font-family: Poppins, system-ui, sans-serif; color: #591c31; }
+    main { max-width: 540px; margin: 28px auto; padding: 20px; background: #fff5f8; border-radius: 22px; }
+    h1 { font-size: 1.4rem; margin: 0 0 8px; }
+    .nota { font-size: .9rem; color: #705660; }
+    dialog { border: 1px solid #e7d5dc; border-radius: 18px; padding: 22px; color: #591c31; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prévia visual de reservas</h1>
+    <p class="nota">Dados de exemplo. Esta página não consulta o banco nem inicia pagamentos.</p>
+    <section class="reservas-pix" data-reservas-pix-pendentes hidden aria-label="Pagamentos pendentes">
+      <div class="reservas-pix__lista"></div>
+      <span data-reservas-estado role="status"></span>
+      <button type="button" data-reservas-mais hidden>Ver mais</button>
+    </section>
+    <section class="reservas-pix reservas-pix__historico" data-reservas-pix-historico hidden aria-labelledby="hist">
+      <div class="reservas-pix__cartao">
+        <h2 id="hist" class="reservas-pix__titulo">Reservas não concluídas</h2>
+        <p class="reservas-pix__texto">Histórico de reservas PIX que não se tornaram agendamentos.</p>
+        <div class="reservas-pix__lista"></div>
+        <div data-reservas-estado class="reservas-pix__texto" role="status"></div>
+        <button type="button" class="reservas-pix__acao" data-reservas-mais hidden>Ver mais</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="aviso"><p>Prévia visual. Nenhum PIX foi criado ou consultado.</p><form method="dialog"><button>Fechar</button></form></dialog>
+  <script type="module">
+    import { iniciarReservasPixCliente } from "./reservasPixCliente.mjs?v=1";
+    iniciarReservasPixCliente({
+      user: { uid: "previa" },
+      consultarReservas: async (_, tipo) => ({
+        reservas: tipo === "pendentes"
+          ? [{ servico: "Manutenção de banho de gel", data: "2027-01-29", horario: "09:15", venceEm: new Date(Date.now() + 600000).toISOString() }]
+          : [{ servico: "Manicure simples", data: "2027-01-28", horario: "14:00", estado: "expirada" }],
+        proximoOffset: null,
+      }),
+      abrir: async () => document.getElementById("aviso").showModal(),
+    });
+  </script>
+</body>
+</html>

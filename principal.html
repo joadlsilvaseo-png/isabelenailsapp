@@ -40,6 +40,8 @@
   <link rel="stylesheet" href="avaliacoes-google.css?v=1">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
   <link rel="stylesheet" href="./assistenteGestao.css?v=9">
+  <link rel="stylesheet" href="reservasPixCliente.css?v=1">
+  <link rel="stylesheet" href="pixCheckout.css?v=1.0.3">
 </head>
 
 <body data-page="principal" data-user-role="loading">
@@ -572,6 +574,12 @@
 
         <div id="cliente-principal-content" class="cliente-principal" data-role-section="cliente" hidden>
 
+          <section class="reservas-pix" data-reservas-pix-pendentes hidden aria-label="Pagamentos pendentes">
+            <div class="reservas-pix__lista"></div>
+            <span data-reservas-estado role="status"></span>
+            <button type="button" data-reservas-mais hidden>Ver mais</button>
+          </section>
+
           <section class="principal-services" aria-labelledby="services-title">
             <div class="section-heading">
               <span class="section-eyebrow">
@@ -920,7 +928,7 @@
 
   <script type="module" src="vitrine.js?v=1.0.1" defer></script>
 
-  <script type="module" src="principal.js?v=1.3.11-catalogo"></script>
+  <script type="module" src="principal.js?v=1.3.12-reservas"></script>
 
   <script src="app.js?v=2.0.0" defer></script>
   <script src="admin-bottom-nav.js?v=1" defer></script>

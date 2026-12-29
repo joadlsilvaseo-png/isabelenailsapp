@@ -22,6 +22,7 @@ let executando = false;
 let conferindo = false;
 let polling = null;
 let concluido = false;
+let retomadaExterna = false;
 const STORAGE_RESERVA_PIX = "isabelePixReserva";
 const STORAGE_CHAVE_ISENTO = "isabeleAgendamentoSemPixChave";
 
@@ -77,7 +78,7 @@ function moeda(centavos) {
 }
 
 function configurarModal() {
-  if (modal || !novoAgendamentoCliente) return;
+  if (modal) return;
   modal = document.createElement("dialog");
   modal.id = "isabele-pix-dialog";
   modal.className = "im-pix-dialog";
@@ -167,7 +168,12 @@ function configurarModal() {
     caixaCotacao.hidden = true;
     modal.close();
   });
-  btnRepetir.addEventListener("click", () => void iniciarCheckout());
+  btnRepetir.addEventListener("click", () => {
+    if (retomadaExterna) {
+      if (!reservaAtual) modal.close();
+      else void retomarPagamentoPix(reservaAtual);
+    } else void iniciarCheckout();
+  });
   modal.addEventListener("cancel", () => {
     // A consulta pode continuar enquanto o modal esta fechado.
   });
@@ -399,7 +405,7 @@ async function conferirPagamento() {
       reservaAtual = null;
       codigoPix = "";
       sessionStorage.removeItem(STORAGE_RESERVA_PIX);
-      btnRepetir.textContent = "Tentar nova reserva";
+      btnRepetir.textContent = retomadaExterna ? "Fechar" : "Tentar nova reserva";
       btnRepetir.hidden = false;
       mensagem(
         "Esta cobrança não está mais disponível. Inicie uma nova reserva.",
@@ -539,6 +545,36 @@ async function iniciarCheckout({ prosseguirPagamento = false, cliqueConfirmar = 
       btnProsseguirPix.textContent = "Prosseguir para pagamento PIX";
     }
   }
+}
+
+// Reabre somente a cobrança existente. A API valida a titularidade e não cria
+// uma nova reserva ao consultar o pedido já vinculado.
+export async function retomarPagamentoPix(reserva) {
+  if (!auth.currentUser || !reserva?.reservaId || executando) return;
+  configurarModal();
+  retomadaExterna = true;
+  pararConsulta();
+  reservaAtual = {
+    ...reserva, nome: auth.currentUser.displayName || "Cliente",
+    nomeServico: reserva.servico, clienteUid: auth.currentUser.uid,
+  };
+  codigoPix = "";
+  concluido = false;
+  caixaCotacao.hidden = true;
+  caixaPix.hidden = true;
+  btnRepetir.hidden = true;
+  btnRepetir.textContent = "Tentar novamente";
+  if (!modal.open) modal.showModal();
+  executando = true;
+  try {
+    mensagem("Consultando o PIX desta reserva...");
+    await emitirAteObterPedido();
+    polling = setInterval(() => void conferirPagamento(), 5000);
+    void conferirPagamento();
+  } catch (erro) {
+    mensagem(erro.message || "Não foi possível consultar o PIX.", true);
+    btnRepetir.hidden = false;
+  } finally { executando = false; }
 }
 
 // Intercepta novos agendamentos de clientes. Reagendamentos, inclusive os

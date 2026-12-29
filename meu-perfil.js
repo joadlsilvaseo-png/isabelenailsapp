@@ -881,6 +881,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    if (document.body.dataset.page === "meu-perfil") {
+      void import("./reservasPixCliente.mjs?v=1")
+        .then(({ iniciarReservasPixCliente }) => iniciarReservasPixCliente({ user }))
+        .catch(() => {});
+    }
     await carregarAgendamentos(user.uid);
   });
 });
