@@ -1,0 +1,61 @@
+name: Validar e-mails e reservas PIX
+on:
+  pull_request:
+    paths:
+      - "infra/backend/src/emailsTransacionais*"
+      - "infra/backend/src/reservasPixCliente.js"
+      - "infra/backend/test/emailsTransacionais*"
+      - "infra/migrations/028_emails_transacionais.sql"
+      - "reservasPixCliente.*"
+      - "scripts/reservas-pix-cliente.test.mjs"
+      - "pixCheckout.js"
+      - "principal.*"
+      - "meu-perfil.*"
+      - ".github/workflows/validar-emails-transacionais.yml"
+  workflow_dispatch:
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: isabele_ci
+          POSTGRES_PASSWORD: teste_isolado
+          POSTGRES_DB: isabele_email_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U isabele_ci -d isabele_email_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar dependências
+        working-directory: infra/backend
+        run: npm ci --ignore-scripts
+      - name: Aplicar migração duas vezes em banco descartável
+        env:
+          PGPASSWORD: teste_isolado
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: isabele_ci
+          PGDATABASE: isabele_email_ci
+        run: |
+          psql -v ON_ERROR_STOP=1 -f infra/migrations/028_emails_transacionais.sql
+          psql -v ON_ERROR_STOP=1 -f infra/migrations/028_emails_transacionais.sql
+      - name: Testar regras e fila com provedor simulado
+        working-directory: infra/backend
+        env:
+          EMAIL_TEST_DATABASE_URL: postgresql://isabele_ci:teste_isolado@localhost:5432/isabele_email_ci
+        run: node --test test/emailsTransacionais.test.js test/emailsTransacionais.postgres.test.js
+      - name: Validar sintaxe do front
+        run: |
+          node --test scripts/reservas-pix-cliente.test.mjs
+          node --check reservasPixCliente.mjs
+          node --check pixCheckout.js
+          node --check principal.js
+          node --check meu-perfil.js

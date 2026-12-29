@@ -1,0 +1,5 @@
+# Overlay opcional. Criar o arquivo privado na VPS antes de adicionar ao Compose.
+services:
+  api:
+    env_file:
+      - /root/.config/isabele-resend/api.env

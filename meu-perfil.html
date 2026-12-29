@@ -20,6 +20,8 @@
 
   <link rel="stylesheet" href="base.css?v=1.0.4">
   <link rel="stylesheet" href="meu-perfil.css?v=2.0.4">
+  <link rel="stylesheet" href="reservasPixCliente.css?v=1">
+  <link rel="stylesheet" href="pixCheckout.css?v=1.0.3">
 </head>
 
 <body data-page="meu-perfil">
@@ -134,6 +136,22 @@
             </div>
           </div>
 
+        </div>
+      </section>
+
+      <section class="reservas-pix" data-reservas-pix-pendentes hidden aria-label="Pagamentos pendentes">
+        <div class="reservas-pix__lista"></div>
+        <span data-reservas-estado role="status"></span>
+        <button type="button" data-reservas-mais hidden>Ver mais</button>
+      </section>
+
+      <section class="reservas-pix reservas-pix__historico" data-reservas-pix-historico hidden aria-labelledby="reservas-historico-titulo">
+        <div class="reservas-pix__cartao">
+          <h2 id="reservas-historico-titulo" class="reservas-pix__titulo">Reservas não concluídas</h2>
+          <p class="reservas-pix__texto">Histórico de reservas PIX que não se tornaram agendamentos.</p>
+          <div class="reservas-pix__lista"></div>
+          <div data-reservas-estado class="reservas-pix__texto" role="status"></div>
+          <button type="button" class="reservas-pix__acao" data-reservas-mais hidden>Ver mais</button>
         </div>
       </section>
 
@@ -262,7 +280,7 @@
 
   </dialog>
 
-  <script type="module" src="meu-perfil.js?v=2.0.8"></script>
+  <script type="module" src="meu-perfil.js?v=2.0.9-reservas"></script>
   <script type="module" src="foto-perfil-preview.js?v=2"></script>
 
   <script src="app.js?v=1.0.4" defer></script>

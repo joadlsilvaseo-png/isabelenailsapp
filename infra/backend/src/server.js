@@ -1,3 +1,5 @@
+import { atenderReservasPixCliente } from "./reservasPixCliente.js";
+import { iniciarWorkerEmailsTransacionais } from "./emailsTransacionaisWorker.js";
 import { atenderSaudeProntidao } from "./saudeProntidao.js";
 import http from "node:http";
 import pg from "pg";
@@ -73,6 +75,11 @@ if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
+
+  if (new URL(req.url, "http://localhost").pathname === "/cliente/reservas-pix") {
+    await atenderReservasPixCliente(req, res, pool);
+    return;
+  }
 
   // Integracao OAuth Google Calendar: rotas isoladas e desativadas por padrao.
   // Nenhum endpoint de agendamento ou worker usa este modulo nesta fase.
@@ -261,6 +268,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`API Isabele Nails iniciada na porta ${PORT}`);
 
   iniciarWorkerPush(pool);
+  iniciarWorkerEmailsTransacionais(pool);
   iniciarWorkerAgendamentoCancelamentos(pool);
 
   if (

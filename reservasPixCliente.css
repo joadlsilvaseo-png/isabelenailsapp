@@ -1,0 +1,62 @@
+.reservas-pix {
+  --rp-texto: #591c31;
+  --rp-secundario: #705660;
+  --rp-borda: #e7d5dc;
+  box-sizing: border-box;
+  color: var(--rp-texto);
+  font-family: Poppins, system-ui, sans-serif;
+  margin: 0 0 18px;
+}
+.reservas-pix[hidden], .reservas-pix [hidden] { display: none !important; }
+.reservas-pix__cartao {
+  background: #fff8fa;
+  border: 1px solid var(--rp-borda);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 5px 15px #591c310d;
+}
+.reservas-pix__cartao + .reservas-pix__cartao { margin-top: 10px; }
+.reservas-pix__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reservas-pix__selo {
+  display: inline-flex;
+  background: #fae9c9;
+  color: #704a10;
+  border-radius: 99px;
+  padding: 5px 10px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.reservas-pix__titulo { margin: 0; font-size: 1.08rem; line-height: 1.4; color: var(--rp-texto); }
+.reservas-pix__texto { margin: 7px 0 0; font-size: .92rem; color: var(--rp-secundario); line-height: 1.5; }
+.reservas-pix__acao {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  margin-top: 12px;
+  background: #702c45;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reservas-pix__acao:focus-visible { outline: 3px solid #a94f70; outline-offset: 3px; }
+.reservas-pix__acao:disabled { opacity: .6; cursor: wait; }
+.reservas-pix__lista { margin-top: 12px; }
+.reservas-pix__historico .reservas-pix__cartao { background: #fff; box-shadow: none; }
+.reservas-pix [data-reservas-estado]:not(:empty) {
+  display: block;
+  color: var(--rp-secundario);
+  font-size: .9rem;
+  line-height: 1.5;
+}

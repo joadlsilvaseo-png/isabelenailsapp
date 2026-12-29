@@ -879,6 +879,9 @@ async function handleAuthenticatedUser(user, elements) {
         });
     } else {
       configureClientInterface(user, accessProfile, elements);
+      void import("./reservasPixCliente.mjs?v=1")
+        .then(({ iniciarReservasPixCliente }) => iniciarReservasPixCliente({ user }))
+        .catch(() => {});
       void carregarConviteAvaliacaoGoogle(user.uid);
     }
     // Carrega a foto personalizada sem bloquear a tela.
