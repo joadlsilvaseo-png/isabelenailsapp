@@ -1,3 +1,5 @@
+import { instalarModaisAcoesAdmin } from "./adminAgendamentoModais.mjs?v=1";
+import { criarModalDetalhesAgendamento, camposBasicosDetalhes, acoesProfissionalDetalhes } from "./agendamentoDetalhes.mjs?v=1";
 import { lerIdNotificacao, resolverContextoNotificacao, pertenceAoContexto } from "./infra/backend/src/adminAgendaNotificacao.mjs?v=1";
 import { executarAcaoAgendamento, alterarServicoAgendamentoApi, consultarAlteracaoServicoApi, consultarLiberacaoAlterarServicoApi } from "./agendamentosApi.js";
 import { auth, db } from "./firebase-config.js";
@@ -23,6 +25,10 @@ import {
 let todosAgendamentos = [];
 let agendamentosFiltrados = [];
 let agendamentoSelecionadoId = null;
+let detalhesModal = null;
+let modoIncorporado = false;
+let alteradoIncorporado = false;
+let clienteIncorporado = null;
 let versaoFotoModalAgendamento = 0;
 let fotoModalAgendamentoUrl = null;
 
@@ -106,11 +112,56 @@ function carregarElementos() {
 
   elements.retryButton = document.getElementById("admin-list-retry-button");
 
-  elements.modal = document.getElementById("admin-agendamento-modal");
+  iniciarDetalhesModalAdmin();
+}
 
-  elements.modalContent = document.getElementById("admin-modal-content");
+function iniciarDetalhesModalAdmin() {
+  if (detalhesModal) return;
+  instalarModaisAcoesAdmin();
+  detalhesModal = criarModalDetalhesAgendamento({ aoFechar: () => {
+    ++versaoFotoModalAgendamento;
+    liberarFotoModalAgendamento();
+    agendamentoSelecionadoId = null;
+    if (modoIncorporado && alteradoIncorporado) {
+      alteradoIncorporado = false;
+      document.dispatchEvent(new CustomEvent("agendamento-profissional-atualizado", {
+        detail: { clienteId: clienteIncorporado },
+      }));
+    }
+  } });
+  elements.modal = detalhesModal.elemento;
+  elements.modalContent = detalhesModal.conteudo;
+  elements.modalActions = detalhesModal.acoes;
+}
 
-  elements.modalActions = document.getElementById("admin-modal-actions");
+// Abre a mesma ficha sobre o perfil da cliente, após validar o vínculo e o acesso.
+export async function abrirDetalhesProfissionalIncorporado(id, cliente, estaAtivo = () => true) {
+  const usuario = auth.currentUser;
+  if (!usuario || !cliente?.id || !/^[A-Za-z0-9_-]{1,200}$/.test(id || "") ||
+      !(await verificarAcessoAdmin(usuario))) throw new Error("Acesso ao atendimento indisponível.");
+  const [snapshot, liberado] = await Promise.all([
+    getDoc(doc(db, "agendamentos", id)),
+    consultarLiberacaoAlterarServicoApi(auth),
+  ]);
+  if (!estaAtivo() || auth.currentUser?.uid !== usuario.uid) return;
+  if (!snapshot.exists() || obterClienteId(snapshot.data()) !== cliente.id) {
+    throw new Error("O agendamento não está vinculado a esta cliente.");
+  }
+  iniciarDetalhesModalAdmin();
+  if (!modoIncorporado) configurarEventosModalDetalhes();
+  modoIncorporado = true;
+  clienteIncorporado = cliente.id;
+  alterarServicoDisponivel = liberado;
+  const dados = snapshot.data();
+  todosAgendamentos = [{
+    ...dados, id,
+    nomeCliente: dados.identidadeCadastroSnapshot === true
+      ? obterNomeCliente(dados) : cliente.name || obterNomeCliente(dados),
+    telefoneCliente: cliente.phone || obterTelefoneCliente(dados),
+    emailCliente: cliente.email || obterEmailCliente(dados),
+    fotoCliente: cliente.googlePhotoUrl || obterFotoCliente(dados),
+  }];
+  abrirModal(id);
 }
 
 /* ============================================================
@@ -1264,195 +1315,41 @@ function exibirAvatarClienteNoModal(agendamento, avatar, versao) {
 
 function abrirModal(id) {
   const agendamento = encontrarAgendamento(id);
-
-  if (!agendamento) {
-    return;
-  }
+  if (!agendamento) return;
 
   agendamentoSelecionadoId = id;
   const versaoAvatar = ++versaoFotoModalAgendamento;
   liberarFotoModalAgendamento();
-
-  const nomeCliente = obterNomeCliente(agendamento);
-
-  const telefoneCliente = obterTelefoneCliente(agendamento);
-
-  const emailCliente = obterEmailCliente(agendamento);
-
-  const servico = obterServico(agendamento);
-
-  const dataVisual = formatarDataVisual(obterData(agendamento));
-
-  const horario = obterHorario(agendamento) || "Não informado";
-
   const status = normalizarStatus(agendamento.status);
-
-  const observacao = obterObservacao(agendamento);
-  const historico = ultimoReagendamentoVisual(agendamento);
   const marcaReagendamento = statusVisualReagendamento(agendamento);
-  const rotuloVisivel = marcaReagendamento?.rotulo || obterRotuloStatus(status);
-  const possuiPix = Boolean(
-    agendamento.pixCobrancaId || agendamento.pixPagamentoId,
-  );
-  const valorTotal = converterValorMonetario(
-    obterPrimeiroValor(agendamento, ["precoSnapshot", "valor", "preco"], 0),
-  );
-  const sinalPix = Number(agendamento.valorSinalCentavos || 0) / 100;
-  const restantePix = Number(agendamento.valorRestanteCentavos || 0) / 100;
+  const campos = camposBasicosDetalhes({
+    servico: obterServico(agendamento),
+    status: marcaReagendamento?.rotulo || obterRotuloStatus(status),
+    data: obterData(agendamento),
+    horario: obterHorario(agendamento),
+  });
+  if (agendamento.pixCobrancaId || agendamento.pixPagamentoId) {
+    const total = converterValorMonetario(obterPrimeiroValor(agendamento, ["precoSnapshot", "valor", "preco"], 0));
+    campos.push(["Valor total", formatarValorMonetario(total)]);
+    campos.push(["Sinal PIX", formatarValorMonetario(Number(agendamento.valorSinalCentavos || 0) / 100)
+      + (agendamento.pixStatusFinanceiro === "estornado" ? " (estornado)" : " (pago)")]);
+    campos.push(["Restante no atendimento", formatarValorMonetario(Number(agendamento.valorRestanteCentavos || 0) / 100)]);
+  }
+  campos.push(["Telefone", obterTelefoneCliente(agendamento) || "Não informado"]);
+  campos.push(["E-mail", obterEmailCliente(agendamento) || "Não informado"]);
 
-  elements.modalContent.innerHTML = `
-    <div class="admin-modal-client">
-
-      <span class="admin-modal-client-avatar" aria-hidden="true">${escaparHTML(obterIniciais(nomeCliente))}</span>
-
-      <div>
-        <strong>
-          ${escaparHTML(nomeCliente)}
-        </strong>
-
-        <span>
-          ${escaparHTML(
-            telefoneCliente || emailCliente || "Contato não informado",
-          )}
-        </span>
-      </div>
-
-    </div>
-
-    <div class="admin-modal-details-grid">
-
-      <div class="admin-modal-detail">
-        <span>Serviço</span>
-
-        <strong>
-          ${escaparHTML(servico)}
-        </strong>
-      </div>
-
-      <div class="admin-modal-detail">
-        <span>Status</span>
-
-        <strong>
-          ${escaparHTML(rotuloVisivel)}
-        </strong>
-      </div>
-
-      <div class="admin-modal-detail">
-        <span>Data</span>
-
-        <strong>
-          ${escaparHTML(dataVisual)}
-        </strong>
-      </div>
-
-      <div class="admin-modal-detail">
-        <span>Horário</span>
-
-        <strong>
-          ${escaparHTML(horario)}
-        </strong>
-      </div>
-
-      ${
-        possuiPix
-          ? `
-      <div class="admin-modal-detail"><span>Valor total</span><strong>${escaparHTML(formatarValorMonetario(valorTotal))}</strong></div>
-      <div class="admin-modal-detail"><span>Sinal PIX</span><strong>${escaparHTML(formatarValorMonetario(sinalPix))}${agendamento.pixStatusFinanceiro === "estornado" ? " (estornado)" : " (pago)"}</strong></div>
-      <div class="admin-modal-detail"><span>Restante no atendimento</span><strong>${escaparHTML(formatarValorMonetario(restantePix))}</strong></div>
-      `
-          : ""
-      }
-
-      <div class="admin-modal-detail">
-        <span>Telefone</span>
-
-        <strong>
-          ${escaparHTML(telefoneCliente || "Não informado")}
-        </strong>
-      </div>
-
-      <div class="admin-modal-detail">
-        <span>E-mail</span>
-
-        <strong>
-          ${escaparHTML(emailCliente || "Não informado")}
-        </strong>
-      </div>
-
-    </div>
-
-    <div class="admin-modal-observation">
-      <span>Observações</span>
-
-      <p>
-        ${escaparHTML(observacao)}
-      </p>
-    </div>
-
-    ${historico ? `
-      <section class="admin-modal-reagendamento" aria-label="Último reagendamento registrado">
-        <div class="admin-modal-reagendamento-titulo">
-          <strong>Último reagendamento</strong>
-          <span class="admin-modal-reagendamento-badge">Reagendado no aplicativo</span>
-        </div>
-        <dl class="admin-modal-reagendamento-dados">
-          <div>
-            <dt>Horário anterior</dt>
-            <dd>${escaparHTML(historico.origem || "Não disponível neste registro")}</dd>
-          </div>
-          <div>
-            <dt>Horário atual</dt>
-            <dd>${escaparHTML(historico.destino)}</dd>
-          </div>
-          ${historico.registradoEm ? `<div>
-            <dt>Alterado em</dt>
-            <dd>${escaparHTML(historico.registradoEm)}</dd>
-          </div>` : ""}
-        </dl>
-        <p class="admin-modal-reagendamento-nota">
-          ${historico.registroParcial
-            ? "O histórico completo de horários anteriores não está disponível nesta ficha."
-            : "Esta ficha apresenta somente o último reagendamento registrado."}
-          O status do aplicativo não confirma a atualização do Google Agenda.
-        </p>
-      </section>` : ""}
-  `;
-
-  renderizarAcoesModal(agendamento);
-
-  elements.modal.hidden = false;
-  exibirAvatarClienteNoModal(
-    agendamento,
-    elements.modalContent.querySelector(".admin-modal-client-avatar"),
-    versaoAvatar,
-  );
-
-  document.body.style.overflow = "hidden";
+  detalhesModal.abrir({
+    nome: obterNomeCliente(agendamento),
+    contato: obterTelefoneCliente(agendamento) || obterEmailCliente(agendamento) || "Contato não informado",
+    campos,
+    observacoes: obterObservacao(agendamento),
+    historico: ultimoReagendamentoVisual(agendamento),
+  }, obterAcoesModal(agendamento));
+  exibirAvatarClienteNoModal(agendamento, elements.modalContent.querySelector(".agendamento-detalhes-avatar"), versaoAvatar);
 }
 
 function fecharModal() {
-  ++versaoFotoModalAgendamento;
-  liberarFotoModalAgendamento();
-  elements.modal.hidden = true;
-
-  elements.modalContent.innerHTML = "";
-  elements.modalActions.innerHTML = "";
-
-  agendamentoSelecionadoId = null;
-
-  document.body.style.overflow = "";
-}
-
-function criarBotaoModal({ label, action, variant }) {
-  return `
-    <button
-      type="button"
-      class="admin-modal-button admin-modal-button--${variant}"
-      data-modal-action="${action}"
-    >
-      ${escaparHTML(label)}
-    </button>
-  `;
+  detalhesModal?.fechar();
 }
 
 let servicosAlteracaoCache = null;
@@ -1600,7 +1497,11 @@ async function confirmarAlteracaoServico(agendamento) {
       valorRestanteCentavos: Number(resultado.restanteCentavos || 0),
     };
     fecharModalAlterarServico();
-    ordenarAgendamentos(); atualizarResumo(); atualizarContadoresFiltros(); aplicarFiltros();
+    if (modoIncorporado) {
+      alteradoIncorporado = true;
+    } else {
+      ordenarAgendamentos(); atualizarResumo(); atualizarContadoresFiltros(); aplicarFiltros();
+    }
     abrirModal(agendamento.id);
     window.alert("Serviço alterado e Google Calendar atualizado.");
   } catch (falha) {
@@ -1612,86 +1513,15 @@ async function confirmarAlteracaoServico(agendamento) {
   }
 }
 
-function renderizarAcoesModal(agendamento) {
-  const status = normalizarStatus(agendamento.status);
-
-  const grupo = obterGrupoStatus(status);
-
-  const finalizado = grupo === "concluidos" || grupo === "cancelados";
-
-  const acoes = [];
-
-  acoes.push(
-    criarBotaoModal({
-      label: "Falar com a cliente no WhatsApp",
-      action: "whatsapp",
-      variant: "whatsapp",
-    }),
-  );
-
-  /*
-   * O botão Confirmar aparece somente em
-   * agendamentos novos que aguardam ação.
-   *
-   * Reagendado já é considerado confirmado.
-   */
-  if (
-    status === "agendado" &&
-    !agendamento.pixCobrancaId &&
-    !agendamento.pixPagamentoId
-  ) {
-    acoes.push(
-      criarBotaoModal({
-        label: "Confirmar agendamento",
-        action: "confirmar",
-        variant: "primary",
-      }),
-    );
-  }
-
-  if (!finalizado) {
-    if (alterarServicoDisponivel && ["confirmado", "reagendado"].includes(status)) {
-      acoes.push(
-        criarBotaoModal({ label: "Alterar Serviço", action: "alterar-servico", variant: "primary" }),
-      );
-    }
-    acoes.push(
-      criarBotaoModal({
-        label: "Reagendar atendimento",
-        action: "reagendar",
-        variant: "warning",
-      }),
-    );
-
-    if (["confirmado", "reagendado"].includes(status) ||
-        (status === "agendado" && !agendamento.pixCobrancaId && !agendamento.pixPagamentoId)) {
-      acoes.push(
-        criarBotaoModal({
-          label: "Concluir atendimento",
-          action: "concluir",
-          variant: "success",
-        }),
-      );
-    }
-
-    acoes.push(
-      criarBotaoModal({
-        label: "Cancelar agendamento",
-        action: "cancelar",
-        variant: "danger",
-      }),
-    );
-  }
-
-  acoes.push(
-    criarBotaoModal({
-      label: "Fechar detalhes",
-      action: "fechar",
-      variant: "secondary",
-    }),
-  );
-
-  elements.modalActions.innerHTML = acoes.join("");
+function obterAcoesModal(agendamento) {
+  return acoesProfissionalDetalhes({
+    status: normalizarStatus(agendamento.status),
+    possuiPix: Boolean(agendamento.pixCobrancaId || agendamento.pixPagamentoId),
+    temTelefone: formatarTelefoneWhatsApp(obterTelefoneCliente(agendamento)).length >= 10,
+    temServico: Boolean(String(agendamento.idServico || "").trim()),
+    alterarServicoDisponivel,
+    operacaoPixPendente: Boolean(agendamento.reagendamentoPixOperacaoPendente),
+  });
 }
 
 /* ============================================================
@@ -1842,10 +1672,14 @@ async function atualizarAgendamento(id, atualizacoes) {
     };
   }
 
-  ordenarAgendamentos();
-  atualizarResumo();
-  atualizarContadoresFiltros();
-  aplicarFiltros();
+  if (modoIncorporado) {
+    alteradoIncorporado = true;
+  } else {
+    ordenarAgendamentos();
+    atualizarResumo();
+    atualizarContadoresFiltros();
+    aplicarFiltros();
+  }
   return resultadoAcao;
 }
 
@@ -2332,8 +2166,9 @@ function configurarEventos() {
 
   elements.list?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
-
     if (!button) {
+      const card = event.target.closest("[data-agendamento-id]");
+      if (card) abrirModal(card.dataset.agendamentoId);
       return;
     }
 
@@ -2354,12 +2189,11 @@ function configurarEventos() {
     }
   });
 
-  elements.modal?.addEventListener("click", async (event) => {
-    if (event.target.closest("[data-close-modal]")) {
-      fecharModal();
-      return;
-    }
+  configurarEventosModalDetalhes();
+}
 
+function configurarEventosModalDetalhes() {
+  elements.modal?.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-modal-action]");
 
     if (!button) {
@@ -2419,7 +2253,7 @@ function configurarEventos() {
     if (agendamento) void confirmarAlteracaoServico(agendamento);
   });
   document.getElementById("admin-alterar-servico-modal")?.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { event.preventDefault(); fecharModalAlterarServico(); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); fecharModalAlterarServico(); }
   });
 
   document.addEventListener("keydown", (event) => {
@@ -2514,8 +2348,10 @@ function iniciarPagina() {
   });
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", iniciarPagina);
-} else {
-  iniciarPagina();
+if (document.body.dataset.page === "admin-agendamentos") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciarPagina);
+  } else {
+    iniciarPagina();
+  }
 }

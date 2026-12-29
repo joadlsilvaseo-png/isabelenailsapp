@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const raiz = new URL("../", import.meta.url);
 const [html, css, js] = await Promise.all([
-  readFile(new URL("admin-agendamentos.html", raiz), "utf8"),
-  readFile(new URL("admin-agendamentos.css", raiz), "utf8"),
+  readFile(new URL("adminAgendamentoModais.mjs", raiz), "utf8"),
+  readFile(new URL("adminAgendamentoModais.css", raiz), "utf8"),
   readFile(new URL("admin-agendamentos.js", raiz), "utf8"),
 ]);
 

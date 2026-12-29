@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const serviceRows = Array.from(document.querySelectorAll(".service-row"));
 
   const globalDictionary = [
-    { name: "Meus Agendamentos", url: "meu-perfil.html" },
+    { name: "Meus Agendamentos", url: "meus-agendamentos.html" },
     { name: "Meu Perfil", url: "meu-perfil.html" },
     { name: "Minha Conta", url: "meu-perfil.html" },
     { name: "Manicure Simples", url: "manicure.html" },

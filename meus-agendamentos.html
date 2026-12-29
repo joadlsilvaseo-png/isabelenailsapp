@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="description" content="Agendamentos e histórico da cliente Isabele Mariana Nails">
+
+  <meta name="theme-color" content="#591c31">
+
+  <title>Meus Agendamentos | Isabele Mariana Nails</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="base.css?v=1.0.4">
+  <link rel="stylesheet" href="meu-perfil.css?v=2.0.4">
+  <link rel="stylesheet" href="avaliacoes-google.css?v=1">
+  <link rel="stylesheet" href="agendamentoDetalhes.css?v=1">
+</head>
+
+<body data-page="meus-agendamentos">
+
+  <div class="app-container">
+
+    <header class="perfil-header">
+      <nav class="perfil-nav" aria-label="Navegação do perfil">
+        <a href="principal.html" class="perfil-nav-link" aria-label="Voltar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+
+        <h1 class="perfil-title">
+          Meus Agendamentos
+        </h1>
+
+        <a href="principal.html" class="perfil-nav-link" aria-label="Página principal">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 10L12 3L20 10V20C20 20.5523 19.5523 21 19 21H5C4.44772 21 4 20.5523 4 20V10Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+            <path d="M9 21V13H15V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </nav>
+    </header>
+
+    <main class="perfil-main">
+      <!-- Sugestão personalizada, visível somente após aplicação de gel concluída. -->
+      <section id="perfil-manutencao" class="perfil-manutencao" aria-labelledby="perfil-manutencao-titulo" hidden>
+        <div class="perfil-manutencao-topo">
+          <span class="perfil-manutencao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3.5" y="5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M7.5 3V7M16.5 3V7M4 10H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="m9 15 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div>
+            <span class="perfil-manutencao-etiqueta">Cuidado com suas unhas</span>
+            <h2 id="perfil-manutencao-titulo">Sugestão de manutenção</h2>
+          </div>
+        </div>
+        <p class="perfil-manutencao-descricao">
+          Após <span id="perfil-manutencao-tipo">sua aplicação de</span>
+          <strong id="perfil-manutencao-servico">gel</strong>
+          em <span id="perfil-manutencao-ultimo"></span>, esta é uma data sugerida para sua próxima manutenção:
+        </p>
+        <div class="perfil-manutencao-data-bloco">
+          <span class="perfil-manutencao-data-legenda">Data sugerida · não é agendamento</span>
+          <strong id="perfil-manutencao-data" class="perfil-manutencao-data"></strong>
+          <span class="perfil-manutencao-prazo">21 dias após o último procedimento</span>
+        </div>
+        <p class="perfil-manutencao-nota">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 11V16M12 8H12.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Essa data não é um atendimento marcado. Você pode escolher outra data conforme sua disponibilidade e a orientação da profissional.</span>
+        </p>
+        <a href="principal.html#services-title" class="perfil-manutencao-acao">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Escolher data da manutenção
+        </a>
+      </section>
+
+      <section id="meus-agendamentos" class="perfil-atendimentos" aria-labelledby="perfil-atendimentos-title">
+        <div class="perfil-section-header">
+
+          <div>
+            <span class="perfil-section-eyebrow">
+              Seus horários
+            </span>
+
+            <h2 id="perfil-atendimentos-title" class="perfil-section-title">
+              Meus Agendamentos
+            </h2>
+
+            <p class="perfil-section-description">
+              Acompanhe seus agendamentos e consulte seu histórico.
+            </p>
+          </div>
+
+          <span id="perfil-total-atendimentos" class="perfil-total-badge" aria-live="polite">
+            0
+          </span>
+
+        </div>
+
+        <a href="principal.html#services-title" class="perfil-novo-agendamento">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 3V7M16 3V7M4 10H20M12 13V18M9.5 15.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Novo Agendamento
+        </a>
+
+        <div class="perfil-filters" role="group" aria-label="Filtrar atendimentos">
+          <button type="button" class="perfil-filter is-active" data-filter="agendados" aria-pressed="true">
+            <span>Agendados</span>
+            <strong data-filter-count="agendados">0</strong>
+          </button>
+
+          <button type="button" class="perfil-filter" data-filter="realizados" aria-pressed="false">
+            <span>Realizados</span>
+            <strong data-filter-count="realizados">0</strong>
+          </button>
+
+          <button type="button" class="perfil-filter" data-filter="cancelados" aria-pressed="false">
+            <span>Cancelados</span>
+            <strong data-filter-count="cancelados">0</strong>
+          </button>
+
+          <button type="button" class="perfil-filter" data-filter="todos" aria-pressed="false">
+            <span>Todos</span>
+            <strong data-filter-count="todos">0</strong>
+          </button>
+        </div>
+
+        <div id="perfil-agendamentos-estado" class="perfil-agendamentos-estado" role="status" hidden>
+          <span id="perfil-agendamentos-mensagem"></span>
+          <button type="button" id="perfil-agendamentos-tentar" hidden>Tentar novamente</button>
+        </div>
+        <div id="container-atendimentos" class="perfil-cards" aria-live="polite"></div>
+
+        <p id="perfil-filter-empty" class="perfil-filter-empty" hidden>
+          Nenhum atendimento nesta categoria.
+        </p>
+      </section>
+
+      <!-- O convite só aparece quando há atendimento concluído no histórico da cliente. -->
+      <section id="perfil-avaliacao-google" class="avaliacao-google"
+               aria-labelledby="perfil-avaliacao-titulo" hidden>
+            <span class="avaliacao-google-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m12 2.8 2.75 5.57 6.15.89-4.45 4.34 1.05 6.13L12 16.83l-5.5 2.9 1.05-6.13L3.1 9.26l6.15-.89L12 2.8Z"
+                  stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="avaliacao-google-conteudo">
+              <span class="avaliacao-google-etiqueta">Sua opinião faz a diferença</span>
+              <h3 id="perfil-avaliacao-titulo">Como foi sua experiência?</h3>
+              <p>Se você já foi atendida, conte como foi! Sua avaliação sincera ajuda outras pessoas a conhecer nosso trabalho.</p>
+              <a class="avaliacao-google-botao" href="https://g.page/r/CVxYoLzta8eSECE/review"
+                 target="_blank" rel="noopener noreferrer"
+                 aria-label="Avaliar Isabele Mariana Nails no Google (abre em nova aba)">
+                Avaliar no Google
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M13.5 5H19V10.5M19 5l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M18 13.5V18.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </a>
+            </div>
+          </section>
+
+    </main>
+    <!-- ======================================================
+         NAVEGAÇÃO DA CLIENTE
+    ======================================================= -->
+
+    <nav class="client-navigation" aria-label="Navegação da cliente">
+
+      <a href="principal.html" class="client-navigation-item">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 11L12 4L20 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+          <path d="M6 10V20H18V10" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+
+        <span>Início</span>
+      </a>
+
+      <a href="principal.html#services-title" class="client-navigation-item">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3L13.5 7L17.5 8.5L13.5 10L12 14L10.5 10L6.5 8.5L10.5 7L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+
+          <path d="M18 14L18.8 16.2L21 17L18.8 17.8L18 20L17.2 17.8L15 17L17.2 16.2L18 14Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <span>Serviços</span>
+      </a>
+
+      <a href="meus-agendamentos.html" class="client-navigation-item client-navigation-item--active" data-navigation="agenda" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="1.8" />
+
+          <path d="M8 3V7M16 3V7M4 10H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+
+        <span>Agendamentos</span>
+      </a>
+
+      <a href="meu-perfil.html" class="client-navigation-item" data-navigation="profile">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" />
+
+          <path d="M5 21C5 17 8 14.5 12 14.5C16 14.5 19 17 19 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+
+        <span>Perfil</span>
+      </a>
+
+    </nav>
+  </div>
+
+  <!-- MODAL DE CANCELAMENTO -->
+  <div id="perfil-cancelamento-modal" class="perfil-cancelamento-modal" hidden>
+
+    <div class="perfil-cancelamento-overlay"></div>
+
+    <section class="perfil-cancelamento-painel" role="dialog" aria-modal="true" aria-labelledby="perfil-cancelamento-titulo" aria-describedby="perfil-cancelamento-descricao" tabindex="-1">
+
+      <div class="perfil-cancelamento-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 8v5M12 17h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+      </div>
+
+      <h2 id="perfil-cancelamento-titulo">
+        Cancelar agendamento?
+      </h2>
+
+      <p id="perfil-cancelamento-descricao">
+        Tem certeza de que deseja cancelar seu atendimento?
+      </p>
+
+      <div class="perfil-cancelamento-aviso">
+        O cancelamento não estorna o sinal PIX.
+        Se necessário, o reembolso deverá ser combinado
+        diretamente com a profissional.
+      </div>
+
+      <div class="perfil-cancelamento-acoes">
+        <button type="button" id="perfil-cancelamento-voltar">
+          Voltar
+        </button>
+
+        <button type="button" id="perfil-cancelamento-confirmar">
+          Confirmar cancelamento
+        </button>
+      </div>
+
+    </section>
+  </div>
+
+  <script type="module" src="meu-perfil.js?v=2.0.8"></script>
+  <script src="app.js?v=1.0.4" defer></script>
+</body>
+</html>

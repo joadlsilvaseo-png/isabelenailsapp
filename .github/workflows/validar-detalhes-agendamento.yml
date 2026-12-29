@@ -1,0 +1,31 @@
+name: Validar detalhes de agendamento
+on:
+  pull_request:
+    paths:
+      - "agendamentoDetalhes.*"
+      - "adminAgendamentoModais.*"
+      - "admin-agendamentos.*"
+      - "admin-clientes.*"
+      - "meu-perfil.*"
+      - "meus-agendamentos.html"
+      - "scripts/agendamento-detalhes.test.mjs"
+      - ".github/workflows/validar-detalhes-agendamento.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agendamentoDetalhes.*"
+      - "adminAgendamentoModais.*"
+      - "admin-agendamentos.*"
+      - "admin-clientes.*"
+      - "meu-perfil.*"
+      - "meus-agendamentos.html"
+      - "scripts/agendamento-detalhes.test.mjs"
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/agendamento-detalhes.test.mjs scripts/perfil-manutencao.test.mjs scripts/admin-agenda-filtros-foto.test.mjs scripts/admin-conclusao-modal.test.mjs

@@ -31,6 +31,7 @@ let filtroPix = "todos";
 let limiteExibicao = 20;
 let profileVersion = 0;
 let activeUid = null;
+let clientePerfilAtual = null;
 let fotoModalUrl = null;
 let modalReturnFocus = null;
 
@@ -408,6 +409,12 @@ function renderAppointments(target, items) {
   for (const appointment of items || []) {
     const row = document.createElement("article");
     row.className = "history-item";
+    // Reservas PIX sem agendamento confirmado não possuem ficha de atendimento.
+    const id = appointment.agendamentoId ?? (Object.hasOwn(appointment, "agendamentoId") ? "" :
+      (String(appointment.id || "").startsWith("pix-") ? "" : appointment.id));
+    const valido = Boolean(id && /^[A-Za-z0-9_-]{1,200}$/.test(id));
+    const conteudo = document.createElement(valido ? "button" : "div");
+    conteudo.className = "history-item-conteudo";
     const date = document.createElement("span");
     date.className = "history-date";
     date.textContent = friendlyDate(appointment.date);
@@ -418,7 +425,38 @@ function renderAppointments(target, items) {
     const detail = document.createElement("span");
     detail.textContent = `${appointment.time || "Horário não informado"} • ${appointment.status || "Agendado"}`;
     info.append(service, detail);
-    row.append(date, info);
+    conteudo.append(date, info);
+    if (valido) {
+      conteudo.type = "button";
+      conteudo.setAttribute("aria-label", `Abrir detalhes de ${appointment.service || "agendamento"}, ${friendlyDate(appointment.date)}`);
+      const seta = document.createElement("span");
+      seta.className = "history-item-seta";
+      seta.textContent = "›";
+      seta.setAttribute("aria-hidden", "true");
+      conteudo.append(seta);
+      conteudo.addEventListener("click", async () => {
+        const cliente = clientePerfilAtual;
+        const versao = profileVersion;
+        if (!cliente || cliente.id !== activeUid) return;
+        conteudo.disabled = true;
+        const aviso = document.createElement("span");
+        aviso.className = "history-item-aviso";
+        aviso.setAttribute("role", "status");
+        aviso.textContent = "Abrindo detalhes…";
+        row.append(aviso);
+        try {
+          const { abrirDetalhesProfissionalIncorporado } = await import("./admin-agendamentos.js?v=1.0.8");
+          await abrirDetalhesProfissionalIncorporado(id, cliente,
+            () => !modal.hidden && activeUid === cliente.id && profileVersion === versao);
+          aviso.remove();
+        } catch (erro) {
+          aviso.textContent = erro.message || "Não foi possível abrir os detalhes.";
+        } finally {
+          conteudo.disabled = false;
+        }
+      });
+    }
+    row.append(conteudo);
     target.append(row);
   }
 }
@@ -448,6 +486,7 @@ function normalizarCelularBrasileiro(valor) {
 
 async function openProfile(uid, opener) {
   activeUid = uid;
+  clientePerfilAtual = null;
   modalReturnFocus = opener;
   const version = ++profileVersion;
   liberarFotoModal();
@@ -476,6 +515,7 @@ async function openProfile(uid, opener) {
     ]);
     if (version !== profileVersion) return;
     const client = profile.client;
+    clientePerfilAtual = client;
     $("modal-avatar").textContent = initials(client.name);
     if (client.googlePhotoUrl) {
       imagemGoogle(
@@ -618,7 +658,7 @@ modal.addEventListener("click", (event) => {
   if (event.target === modal) closeModal();
 });
 document.addEventListener("keydown", (event) => {
-  if (modal.hidden) return;
+  if (modal.hidden || document.querySelector(".agendamento-detalhes:not([hidden]), .admin-cancelamento-modal:not([hidden]), .admin-alterar-servico-modal:not([hidden])")) return;
   if (event.key === "Escape") closeModal();
   else trapFocus(event);
 });
@@ -779,5 +819,12 @@ onAuthStateChanged(auth, async (user) => {
     $("admin-access-error-message").textContent =
       error.message || "Verifique sua conexão e tente novamente.";
     $("admin-access-error").hidden = false;
+  }
+});
+
+// Atualiza o histórico após uma ação realizada na ficha compartilhada.
+document.addEventListener("agendamento-profissional-atualizado", (event) => {
+  if (!modal.hidden && activeUid && event.detail?.clienteId === activeUid) {
+    void openProfile(activeUid, modalReturnFocus);
   }
 });

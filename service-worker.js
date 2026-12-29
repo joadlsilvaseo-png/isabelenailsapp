@@ -4,7 +4,7 @@
 // ======================================================
 
 const CACHE_PREFIX = "im-nails";
-const CACHE_VERSION = "v55";
+const CACHE_VERSION = "v56";
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${CACHE_VERSION}`;
 
@@ -17,6 +17,11 @@ const APP_SHELL = [
   "./galeria.html",
   "./principal.html",
   "./meu-perfil.html",
+  "./meus-agendamentos.html",
+  "./agendamentoDetalhes.mjs",
+  "./agendamentoDetalhes.css",
+  "./adminAgendamentoModais.mjs",
+  "./adminAgendamentoModais.css",
   "./admin-servicos.html",
   "./admin-clientes.html",
   "./admin-agendamentos.html",
