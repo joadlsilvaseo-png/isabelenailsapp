@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="principal.css?v=1.1.3">
   <link rel="stylesheet" href="avaliacoes-google.css?v=1">
   <link rel="stylesheet" href="admin-bottom-nav.css?v=1">
-  <link rel="stylesheet" href="./assistenteGestao.css?v=8">
+  <link rel="stylesheet" href="./assistenteGestao.css?v=9">
 </head>
 
 <body data-page="principal" data-user-role="loading">
@@ -191,16 +191,6 @@
               Preparando recomendações...
             </p>
 
-            <section class="ig-pendencias" data-conclusao-cartao hidden aria-labelledby="ig-pendencias-titulo">
-              <h3 id="ig-pendencias-titulo">Atendimentos para concluir</h3>
-              <p data-conclusao-resumo role="status" aria-live="polite"></p>
-              <p>Confira se foram realizados e registre a conclusão quando for o caso.</p>
-              <details>
-                <summary>Ver pendências</summary>
-                <ul data-conclusao-lista></ul>
-              </details>
-            </section>
-
             <div data-ig-dados hidden>
               <!-- Resumo diário e comparação semanal visíveis mesmo com a expansão recolhida. -->
               <div class="ig-metricas" aria-label="Resumo do dia">
@@ -228,6 +218,40 @@
                 </span>
               </button>
 
+            </div>
+
+            <section class="ig-pendencias" data-conclusao-cartao hidden aria-labelledby="ig-pendencias-titulo">
+              <button type="button" class="ig-conclusao-abre" data-conclusao-abrir
+                      aria-haspopup="dialog" aria-controls="ig-conclusao-dialog">
+                <span class="ig-conclusao-chamada">
+                  <span class="ig-conclusao-icone" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 4a3 3 0 0 1 6 0v3H9V4Z"
+                            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="m8.5 14 2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="ig-conclusao-titulos">
+                    <strong id="ig-pendencias-titulo">Atendimentos para concluir</strong>
+                    <small data-conclusao-resumo>Revise os atendimentos sem conclusão.</small>
+                  </span>
+                  <span class="ig-conclusao-sinal" data-conclusao-sinal role="status" aria-live="polite"></span>
+                </span>
+              </button>
+              <dialog id="ig-conclusao-dialog" class="ig-conclusao-dialog" aria-labelledby="ig-conclusao-dialog-titulo">
+                <header class="ig-lembretes-modal-topo">
+                  <div>
+                    <span class="ig-lembretes-modal-etiqueta">Assistente Isabele</span>
+                    <h2 id="ig-conclusao-dialog-titulo">Atendimentos para concluir</h2>
+                  </div>
+                  <button type="button" class="ig-lembretes-fechar" data-conclusao-fechar aria-label="Fechar pendências">×</button>
+                </header>
+                <p class="ig-lembretes-ajuda">Confira quais atendimentos foram realizados e registre a conclusão quando for o caso.</p>
+                <ul class="ig-conclusao-lista" data-conclusao-lista></ul>
+              </dialog>
+            </section>
+
+            <div data-ig-dados hidden>
               <div class="ig-previa" role="group"
                    aria-label="Progresso dos atendimentos concluídos em relação à semana passada">
                 <div class="ig-resumo-topo">
@@ -896,7 +920,7 @@
 
   <script type="module" src="vitrine.js?v=1.0.1" defer></script>
 
-  <script type="module" src="principal.js?v=1.3.10-catalogo"></script>
+  <script type="module" src="principal.js?v=1.3.11-catalogo"></script>
 
   <script src="app.js?v=2.0.0" defer></script>
   <script src="admin-bottom-nav.js?v=1" defer></script>

@@ -306,7 +306,7 @@ function exibir(root, visao, contexto) {
   }
   set(root, "[data-ig-atualizado]", "Consulta às " + horaSP() + ". Nenhuma alteração feita na agenda.");
   $(root, "[data-ig-estado]").hidden = true;
-  $(root, "[data-ig-dados]").hidden = false;
+  root.querySelectorAll("[data-ig-dados]").forEach((dados) => { dados.hidden = false; });
 }
 /**
  * O card da principal inicia recolhido. Indicadores diários e resumo
@@ -335,7 +335,7 @@ export async function iniciarAssistenteGestao({ user, contexto = "home" }) {
       : document.body.dataset.accessState === "allowed");
   if (!autorizado()) return;
   // A revisão de baixas funciona independentemente das demais métricas.
-  void import("./assistentePendenciasConclusaoUI.js?v=1")
+  void import("./assistentePendenciasConclusaoUI.js?v=2")
     .then(({ iniciarPendenciasConclusao }) => {
       if (autorizado()) iniciarPendenciasConclusao({ root, user, autorizado });
     })
@@ -351,10 +351,10 @@ export async function iniciarAssistenteGestao({ user, contexto = "home" }) {
         console.warn("[Assistente Gestão] Lembretes WhatsApp indisponíveis:", erro.message);
       });
   }
-  const estado = $(root, "[data-ig-estado]"), dados = $(root, "[data-ig-dados]");
+  const estado = $(root, "[data-ig-estado]"), dados = root.querySelectorAll("[data-ig-dados]");
   estado.hidden = false;
   estado.textContent = "Preparando recomendações com seus dados...";
-  dados.hidden = true;
+  dados.forEach((elemento) => { elemento.hidden = true; });
   const atualizar = $(root, "[data-ig-atualizar]");
   if (atualizar) {
     atualizar.onclick = () => { void iniciarAssistenteGestao({ user, contexto }); };
@@ -382,7 +382,7 @@ export async function iniciarAssistenteGestao({ user, contexto = "home" }) {
   } catch (error) {
     if (!autorizado()) return;
     console.error("[Assistente Gestão] Erro de leitura:", error);
-    dados.hidden = true;
+    dados.forEach((elemento) => { elemento.hidden = true; });
     estado.hidden = false;
     estado.textContent = "Não foi possível conferir os dados da gestão. Tente atualizar.";
   } finally { if (atualizar) atualizar.disabled = false; }
